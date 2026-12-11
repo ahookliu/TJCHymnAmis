@@ -60,6 +60,33 @@
             background: #484f58;
         }
 
+        /* 避免一般選取與圖片拖曳（搜尋輸入框除外） */
+        body {
+            -webkit-user-select: none;
+            user-select: none;
+            -webkit-touch-callout: none;
+        }
+        input, textarea {
+            -webkit-user-select: text;
+            user-select: text;
+        }
+
+        /* 暗色主題圖片區背景色 */
+        body.dark-theme #viewport {
+            background-color: #0a0d12;
+        }
+        body.dark-theme #lyrics-content-box,
+        body.dark-theme #copyright-card {
+            background-color: rgba(22, 27, 34, 0.96);
+            border-color: #30363d;
+            color: #e2e8f0;
+        }
+        body.dark-theme #lyrics-bottom-bar {
+            background-color: rgba(22, 27, 34, 0.95);
+            border-color: #30363d;
+            color: #e2e8f0;
+        }
+
         /* 預設亮色主題樣式 */
         body.light-theme {
             background-color: #f8fafc;
@@ -74,6 +101,17 @@
         }
         body.light-theme #viewport {
             background-color: #f1f5f9;
+        }
+        body.light-theme #lyrics-content-box,
+        body.light-theme #copyright-card {
+            background-color: rgba(255, 255, 255, 0.97);
+            border-color: #cbd5e1;
+            color: #0f172a;
+        }
+        body.light-theme #lyrics-bottom-bar {
+            background-color: rgba(255, 255, 255, 0.96);
+            border-color: #cbd5e1;
+            color: #0f172a;
         }
         body.light-theme #loading-spinner {
             background-color: rgba(255, 255, 255, 0.85);
@@ -136,7 +174,9 @@
         body.light-theme #btn-prev,
         body.light-theme #btn-next,
         body.light-theme #float-prev-page,
-        body.light-theme #float-next-page {
+        body.light-theme #float-next-page,
+        body.light-theme #float-prev-stanza,
+        body.light-theme #float-next-stanza {
             background-color: rgba(255, 255, 255, 0.95);
             color: #1e293b;
             border-color: #cbd5e1;
@@ -145,7 +185,9 @@
         body.light-theme #btn-prev:hover,
         body.light-theme #btn-next:hover,
         body.light-theme #float-prev-page:hover,
-        body.light-theme #float-next-page:hover {
+        body.light-theme #float-next-page:hover,
+        body.light-theme #float-prev-stanza:hover,
+        body.light-theme #float-next-stanza:hover {
             background-color: #7e22ce;
             color: #ffffff;
         }
@@ -207,9 +249,14 @@
             width: 0 !important;
         }
         
-        /* 3秒自動隱藏的浮動按鈕群組 */
+        /* 3秒自動隱藏的浮動按鈕群組（文字歌詞模式下由 .lyrics-persistent 維持常駐顯示） */
         .auto-fade-btn {
             transition: opacity 0.4s ease, visibility 0.4s ease;
+        }
+        body.lyrics-mode .auto-fade-btn.lyrics-persistent.fade-out {
+            opacity: 1 !important;
+            visibility: visible !important;
+            pointer-events: auto !important;
         }
         .fade-out {
             opacity: 0 !important;
@@ -236,7 +283,7 @@
             </div>
         </div>
         <div id="mobile-current-title" class="text-[11px] font-semibold text-brand-lightPurple truncate max-w-[120px]">
-            311 Hemeken...
+            第0頁 版權宣告
         </div>
     </header>
 
@@ -278,7 +325,7 @@
             <div class="px-2.5 pb-2 flex items-center justify-between text-xs">
                 <div class="flex space-x-1 bg-dark-bg p-0.5 rounded-lg border border-dark-border">
                     <button id="tab-all" class="px-2.5 py-1 rounded-md bg-dark-card font-medium text-white shadow-sm transition-all text-[11px]">
-                        全部 (<span id="count-all">100</span>)
+                        全部 (<span id="count-all">102</span>)
                     </button>
                     <button id="tab-fav" class="px-2.5 py-1 rounded-md text-gray-400 hover:text-gray-200 font-medium transition-all text-[11px]">
                         <i class="fa-solid fa-bookmark text-[9px] mr-1"></i>收藏 (<span id="count-fav">0</span>)
@@ -301,7 +348,7 @@
 
             <!-- Sidebar Footer with About Button -->
             <div class="p-2.5 border-t border-dark-border text-[11px] text-gray-500 flex items-center justify-between font-mono">
-                <span>共 <strong id="total-songs" class="text-gray-400">100</strong> 首詩歌</span>
+                <span>共 <strong id="total-songs" class="text-gray-400">102</strong> 首詩歌</span>
                 <button id="btn-about" class="text-brand-lightPurple hover:underline flex items-center space-x-1 text-xs">
                     <i class="fa-solid fa-circle-info"></i>
                     <span>關於</span>
@@ -321,22 +368,28 @@
                         <i class="fa-solid fa-bars text-sm"></i>
                     </button>
                     <span id="current-badge" class="px-2 py-0.5 rounded-md bg-brand-purple/20 text-brand-lightPurple font-mono font-bold text-xs border border-brand-purple/30 whitespace-nowrap">
-                        A-311
+                        P-0
                     </span>
                     <div class="truncate">
-                        <h2 id="current-title" class="text-white font-bold text-xs sm:text-sm truncate">Hemeken ko pikansiya</h2>
+                        <h2 id="current-title" class="text-white font-bold text-xs sm:text-sm truncate">版權宣告</h2>
                     </div>
                 </div>
 
                 <!-- Right Tools Section -->
                 <div class="flex items-center space-x-1 sm:space-x-1.5 text-xs">
+                    <!-- 文字歌詞顯示切換 (有歌詞時才顯示) -->
+                    <button id="btn-lyrics-toggle" class="hidden p-1.5 text-gray-300 hover:text-brand-purple bg-dark-bg hover:bg-dark-hover rounded-lg border border-dark-border transition items-center" title="切換文字歌詞 / 圖片樂譜">
+                        <i id="lyrics-mode-icon" class="fa-solid fa-align-left text-xs"></i>
+                        <span id="lyrics-mode-label" class="ml-1 text-[11px] hidden sm:inline">歌詞</span>
+                    </button>
+
                     <!-- 亮色/暗色配色切換按鈕 -->
                     <button id="btn-theme-toggle" class="p-1.5 text-gray-300 hover:text-amber-500 bg-dark-bg hover:bg-dark-hover rounded-lg border border-dark-border transition inline-flex items-center" title="切換亮色 / 暗色配色">
                         <i id="theme-icon" class="fa-solid fa-moon text-xs"></i>
                         <span id="theme-label" class="ml-1 text-[11px] hidden sm:inline">暗色</span>
                     </button>
                     <!-- MP3 播放按鈕 -->
-                    <button id="btn-audio" class="p-1.5 text-gray-300 hover:text-amber-400 bg-dark-bg hover:bg-dark-hover rounded-lg border border-dark-border transition" title="播放/暫停音檔">
+                    <button id="btn-audio" class="hidden p-1.5 text-gray-300 hover:text-amber-400 bg-dark-bg hover:bg-dark-hover rounded-lg border border-dark-border transition" title="播放/暫停音檔">
                         <i id="audio-icon-indicator" class="fa-solid fa-volume-high text-xs"></i>
                         <span class="ml-1 text-[11px] hidden sm:inline">播放音檔</span>
                     </button>
@@ -350,9 +403,9 @@
                         <i class="fa-solid fa-share-nodes text-xs"></i>
                     </button>
 
-                    <div class="h-3.5 w-px bg-dark-border mx-0.5"></div>
+                    <div id="zoom-toolbar-divider" class="h-3.5 w-px bg-dark-border mx-0.5"></div>
 
-                    <div class="flex items-center bg-dark-bg rounded-lg border border-dark-border p-0.5">
+                    <div id="zoom-toolbar-group" class="flex items-center bg-dark-bg rounded-lg border border-dark-border p-0.5">
                         <button id="btn-zoom-out" class="p-1 text-gray-300 hover:text-white hover:bg-dark-hover rounded" title="縮小">
                             <i class="fa-solid fa-minus text-[10px]"></i>
                         </button>
@@ -373,7 +426,7 @@
             </div>
 
             <!-- Score Display Container -->
-            <div id="viewport" class="flex-1 overflow-hidden relative flex items-center justify-center p-0 img-viewport w-full h-full">
+            <div id="viewport" class="flex-1 overflow-hidden relative flex items-center justify-center p-0 img-viewport w-full h-full transition-colors duration-300">
                 
                 <!-- Loading Spinner -->
                 <div id="loading-spinner" class="absolute inset-0 flex items-center justify-center z-10 hidden">
@@ -395,13 +448,13 @@
                     </button>
                 </div>
 
-                <!-- Floating Menu Button (3秒自動隱藏) -->
-                <button id="floating-menu-btn" class="auto-fade-btn absolute top-4 left-4 z-30 bg-dark-card/90 hover:bg-brand-purple text-white px-3.5 py-2 rounded-xl backdrop-blur-md border border-dark-border shadow-2xl text-xs font-medium flex items-center space-x-2 transition-all">
+                <!-- Floating Menu Button (圖片模式3秒自動隱藏；文字模式維持顯示) -->
+                <button id="floating-menu-btn" class="auto-fade-btn lyrics-persistent absolute top-4 left-4 z-30 bg-dark-card/90 hover:bg-brand-purple text-white px-3.5 py-2 rounded-xl backdrop-blur-md border border-dark-border shadow-2xl text-xs font-medium flex items-center space-x-2 transition-all">
                     <i class="fa-solid fa-bars"></i>
                     <span>選單</span>
                 </button>
 
-                <!-- Floating Page Navigation Arrows (3秒自動隱藏) -->
+                <!-- Floating Page Navigation Arrows (圖片模式多頁時顯示，3秒自動隱藏) -->
                 <button id="float-prev-page" class="auto-fade-btn absolute left-4 top-1/2 -translate-y-1/2 z-20 bg-black/60 hover:bg-brand-purple text-white w-10 h-16 rounded-r-xl backdrop-blur-sm border-y border-r border-dark-border flex items-center justify-center transition shadow-lg hidden" title="上一頁">
                     <i class="fa-solid fa-chevron-left text-sm"></i>
                 </button>
@@ -409,13 +462,23 @@
                     <i class="fa-solid fa-chevron-right text-sm"></i>
                 </button>
 
-                <!-- Floating Song Navigation Buttons (3秒自動隱藏) -->
-                <button id="btn-prev" class="auto-fade-btn absolute left-4 bottom-6 z-30 bg-black/70 hover:bg-brand-purple text-gray-200 hover:text-white px-4 py-2.5 rounded-xl backdrop-blur-md border border-dark-border shadow-2xl text-xs font-medium flex items-center space-x-1.5 transition-all">
+                <!-- Floating Stanza Navigation Buttons (文字歌詞多節時顯示，文字模式下維持顯示) -->
+                <button id="float-prev-stanza" class="auto-fade-btn lyrics-persistent fixed left-4 bottom-20 z-30 bg-black/75 hover:bg-brand-purple text-gray-100 hover:text-white px-3.5 py-2 rounded-xl backdrop-blur-md border border-dark-border shadow-2xl text-xs font-medium flex items-center space-x-1.5 transition-all hidden" title="上一節歌詞">
+                    <i class="fa-solid fa-angles-left text-[10px]"></i>
+                    <span>上一節</span>
+                </button>
+                <button id="float-next-stanza" class="auto-fade-btn lyrics-persistent fixed right-4 bottom-20 z-30 bg-black/75 hover:bg-brand-purple text-gray-100 hover:text-white px-3.5 py-2 rounded-xl backdrop-blur-md border border-dark-border shadow-2xl text-xs font-medium flex items-center space-x-1.5 transition-all hidden" title="下一節歌詞">
+                    <span>下一節</span>
+                    <i class="fa-solid fa-angles-right text-[10px]"></i>
+                </button>
+
+                <!-- Floating Song Navigation Buttons (圖片模式3秒自動隱藏；文字模式維持顯示) -->
+                <button id="btn-prev" class="auto-fade-btn lyrics-persistent absolute left-4 bottom-6 z-30 bg-black/70 hover:bg-brand-purple text-gray-200 hover:text-white px-4 py-2.5 rounded-xl backdrop-blur-md border border-dark-border shadow-2xl text-xs font-medium flex items-center space-x-1.5 transition-all">
                     <i class="fa-solid fa-chevron-left text-[10px]"></i>
                     <span>上一首</span>
                 </button>
 
-                <button id="btn-next" class="auto-fade-btn absolute right-4 bottom-6 z-30 bg-black/70 hover:bg-brand-purple text-gray-200 hover:text-white px-4 py-2.5 rounded-xl backdrop-blur-md border border-dark-border shadow-2xl text-xs font-medium flex items-center space-x-1.5 transition-all">
+                <button id="btn-next" class="auto-fade-btn lyrics-persistent absolute right-4 bottom-6 z-30 bg-black/70 hover:bg-brand-purple text-gray-200 hover:text-white px-4 py-2.5 rounded-xl backdrop-blur-md border border-dark-border shadow-2xl text-xs font-medium flex items-center space-x-1.5 transition-all">
                     <span>下一首</span>
                     <i class="fa-solid fa-chevron-right text-[10px]"></i>
                 </button>
@@ -425,16 +488,61 @@
                     已複製完整詩歌網址到剪貼簿！
                 </div>
 
+                <!-- 第0頁 版權宣告頁 -->
+                <div id="copyright-panel" class="hidden absolute inset-0 z-20 flex items-center justify-center p-4 sm:p-8">
+                    <div id="copyright-card" class="w-full max-w-md rounded-2xl border shadow-2xl backdrop-blur-md p-6 sm:p-8 flex flex-col items-center text-center space-y-4 transition-colors duration-300">
+                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-brand-purple/15 text-brand-purple border border-brand-purple/30">
+                            版權宣告
+                        </span>
+                        <div class="w-24 h-24 rounded-2xl overflow-hidden shadow-lg border border-brand-purple/20 bg-white flex items-center justify-center p-1">
+                            <img src="./TJC_Logo.png" alt="TJC Logo" draggable="false" class="w-full h-full object-contain">
+                        </div>
+                        <div class="space-y-1">
+                            <h2 class="text-lg sm:text-xl font-bold tracking-wide">真耶穌教會阿美語詩歌</h2>
+                            <p class="text-sm font-semibold text-brand-purple">山佳教會阿美語詩歌小組</p>
+                        </div>
+                        <p class="text-xs text-gray-500 leading-relaxed max-w-sm">
+                            本樂譜與歌詞資料僅供教會聚會、讚美敬拜與信徒學習使用，未經授權請勿作商業用途或任意修改散佈。
+                        </p>
+                        <button id="btn-enter-first-song" class="px-5 py-2.5 bg-brand-purple hover:bg-purple-600 text-white text-xs font-semibold rounded-xl shadow-lg transition flex items-center space-x-2">
+                            <span>進入詩歌</span>
+                            <i class="fa-solid fa-arrow-right text-[11px]"></i>
+                        </button>
+                        <div class="text-[11px] text-gray-400 pt-3 border-t border-current/10 w-full font-mono">
+                            © 2026 真耶穌教會台灣總會 · 山佳教會阿美語詩歌小組
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Score Image Container (支援單張或並排雙頁顯示) -->
                 <div id="img-container" class="transition-transform duration-75 ease-out flex items-center justify-center w-full h-full gap-2 px-2">
                     <img id="score-img-1" 
-                         src="https://placehold.co/800x1100/ffffff/7e22ce?text=A-311+Hemeken+ko+pikansiya\n\n[+真耶穌教會阿美語詩歌+]" 
+                         src="" 
                          alt="詩歌樂譜第1頁" 
+                         draggable="false"
                          class="max-h-full max-w-full w-auto h-auto rounded-none shadow-2xl object-contain border-0 cursor-pointer">
                     <img id="score-img-2" 
                          src="" 
                          alt="詩歌樂譜第2頁" 
+                         draggable="false"
                          class="max-h-full max-w-full w-auto h-auto rounded-none shadow-2xl object-contain border-0 cursor-pointer hidden">
+                </div>
+
+                <!-- 文字歌詞顯示面板（無標題列、顯示垂直居上） -->
+                <div id="lyrics-panel" class="hidden absolute inset-0 z-20 flex items-start justify-center p-4 sm:p-8 pb-28 pointer-events-none">
+                    <div id="lyrics-content-box" class="pointer-events-auto w-full max-w-2xl max-h-[72vh] overflow-y-auto rounded-2xl border shadow-2xl backdrop-blur-md p-5 sm:p-7 transition-colors duration-300">
+                        <div id="lyrics-text" class="whitespace-pre-line leading-relaxed tracking-wide" style="font-size: 16px;"></div>
+                    </div>
+                </div>
+
+                <!-- 文字歌詞視窗下方中央浮動控制列（第1/2節在放大縮小按鈕上方，維持顯示） -->
+                <div id="lyrics-bottom-bar" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-30 flex flex-col items-center gap-1.5 px-4 py-2 rounded-2xl border shadow-2xl backdrop-blur-md transition-colors duration-300">
+                    <div id="lyrics-stanza-indicator" class="text-xs font-mono font-semibold text-brand-purple"></div>
+                    <div class="flex items-center space-x-1.5 text-xs">
+                        <button id="btn-lyrics-panel-dec" class="px-2.5 py-1 rounded-lg border border-current/20 hover:bg-brand-purple hover:text-white font-bold transition" title="縮小字級">A-</button>
+                        <span id="lyrics-panel-font-label" class="font-mono text-xs px-1.5 min-w-[42px] text-center">100%</span>
+                        <button id="btn-lyrics-panel-inc" class="px-2.5 py-1 rounded-lg border border-current/20 hover:bg-brand-purple hover:text-white font-bold transition" title="放大字級">A+</button>
+                    </div>
                 </div>
 
                 <!-- Custom URL Modal Container -->
@@ -465,11 +573,11 @@
                             <i class="fa-solid fa-xmark text-base"></i>
                         </button>
                         <div class="w-16 h-16 rounded-2xl overflow-hidden shadow-lg mt-2 bg-dark-bg flex items-center justify-center border border-dark-border">
-                            <img src="tjc_logo.jpg" alt="TJC Logo" class="w-full h-full object-cover">
+                            <img src="./TJCLogo.png" alt="TJC Logo" draggable="false" class="w-full h-full object-contain">
                         </div>
                         <div>
                             <h3 class="text-base font-bold text-white tracking-wide">真耶穌教會讚美詩 v1.0.0</h3>
-                            <p class="text-xs text-gray-400 mt-1">阿美語詩歌專用電子樂譜</p>
+                            <p class="text-xs text-gray-400 mt-1">山佳教會阿美語詩歌小組</p>
                         </div>
                         <div class="w-full space-y-2 pt-2">
                             <button onclick="alert('隱私權政策：本應用程式僅供查詢與學習真耶穌教會詩歌使用，不收集任何個人隱私資料。');" class="w-full py-2.5 bg-brand-purple hover:bg-purple-600 text-white text-xs font-semibold rounded-xl shadow transition">
@@ -492,6 +600,28 @@
 
     <!-- Application Script -->
     <script>
+        // 避免使用者檢視原始碼（右鍵選單、檢視原始碼與開發者工具快捷鍵、圖片拖曳）
+        document.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+        });
+        document.addEventListener('dragstart', (e) => {
+            e.preventDefault();
+        });
+        window.addEventListener('keydown', (e) => {
+            const key = (e.key || '').toLowerCase();
+            const isCtrlOrMeta = e.ctrlKey || e.metaKey;
+            if (
+                e.key === 'F12' ||
+                (isCtrlOrMeta && key === 'u') ||
+                (isCtrlOrMeta && e.shiftKey && ['i', 'j', 'c', 'k'].includes(key)) ||
+                (e.metaKey && e.altKey && ['i', 'j', 'c'].includes(key))
+            ) {
+                e.preventDefault();
+                e.stopPropagation();
+                return false;
+            }
+        }, true);
+
         // 每首詩歌對應的 MP3 檔案路徑對照表 (Table)
         const audioDriveStore = {
             390: "Hymn/Amis_MP3/A390.mp3", 
@@ -520,115 +650,432 @@
         };
 
         const songsData = [
-            { num: 311, title: "HEMEKEN KOPI KANSIA TO WAMA", driveId: "1zARVtT_2Ga6P-qfZgZ_PxCtiEyJ6RShM" },
-            { num: 312, title: "CI YIS KO TI 'ELEN", driveId: "1gphw1vnAsCDWrlkUigbAXMHMQS1n4Kcx" },
-            { num: 313, title: "KA LIPAHAKAN KYA ROMA' I KAKARAYAN", driveId: "1Gguu7kxfMgcvajRgxCCW1S5pfxzrNlKJ" },
-            { num: 314, title: "MI LISO'AY KO SALIKAKA", driveId: "1q9eehYxCCcn2BSq1FJv0aXsRYlvD4aXv" },
-            { num: 315, title: "HEMEKEN TA CI YIS", driveId: "1nX9kdefjCr7HUkzM6RSnRlCjVQwRnjp-" },
-            { num: 316, title: "MA FANA' CI YIS TO LALOM NO MISO", driveId: "1lQPM-Mb0XVSGcRxqwBuCvDdpOISHbvO_" },
-            { num: 317, title: "'ALETEGAY A RARAW", driveId: "150lbT26UAiVa8k9Q06RUGnCVXE-ZxOp5" },
-            { num: 318, title: "ANINI MI TOOL TO WAMA", driveId: "1QorVq4bKbIzjv3L6PO6KzT4ISL3sEi-M" },
-            { num: 319, title: "MI COMPIAY KO WAMA KAKI TILAAN", driveId: "16WKsYBQNPcx2Y4-YszHM92VGrPqWXS1D" },
-            { num: 320, title: "HALYLOYA 'OLICEN KO WAMA", driveId: "16iysXKW2hZNIagZAq3B2KP31TOmoVa6R" },
-            { num: 321, title: "AKA PI SOLIKOL AMI NEGNEG", driveId: "1kNkBEeuUCLgJ7iMIiq7rkZYAL4XzAN_z" },
-            { num: 322, title: "MI KELID KO WAMA PANOKAY", driveId: "1_AShrW5avjShv_7QXo_0OE71Z4HeslQA" },
-            { num: 323, title: "YA HANA I YAFAR", driveId: "1XrOdeApHufFpJkOx7y6cA74iyl7yf8U2" },
-            { num: 324, title: "SIDA'IT NI YIS", driveId: "1_ujT0Rxj2KwFpXPOQuqmHzxC7YUnj7B7" },
-            { num: 325, title: "PA LAFAGAY KAKO I TINI HEKAL", driveId: "1MopFxJQUdbx-I_8zgXPgeZKKb3gxUKWi" },
-            { num: 326, title: "TOWLEN KO SOWAL NO WAMA", driveId: "1a0r8fvdQTpjPNynNA-WSM-s04EvQZyXR" },
-            { num: 327, title: "LAGDAWAY A KILAG", driveId: "1HySZ75l7NfCvixJl0If3u2qfe87QPuMs" },
-            { num: 328, title: "MAMI LIYAS TO ROMA", driveId: "1p6LyOLdAIsKajGEsdXrEZFKh6_PSGXlN" },
-            { num: 329, title: "O FAKISOSO' A KILAG", driveId: "1c0ZCaeMTyZcPSFrVqrrCy4YIBhWKqJWR" },
-            { num: 330, title: "CECAYAY TO A LAROMA' AN", driveId: "1Sn9Kp8bJQzPPoouM83o9w80ec7MAxenX" },
-            { num: 331, title: "KALAMKAMEN KO PI 'OCIL", driveId: "1EdovWGhPD73kAmn080fSKw3F8USHCv8g" },
-            { num: 332, title: "PA 'ICELEN KO FALOGO", driveId: "1Es2x7OwYZmzL7Hrs-0VwA30ODBdn2OLM" },
-            { num: 333, title: "HARATEGEN CI YIS", driveId: "1M-8vuLcLoNTiYktsCDVSj_huCMHvgCQo" },
-            { num: 334, title: "PA 'ORIPAY A SOFITAY", driveId: "1gXoOg6gb7bMi9calaooENFvs5jyn49tA" },
-            { num: 335, title: "YA LIMLAAY A SOWAL", driveId: "16rSYdkbxnqTtAhxJGl1DhW0OLIhuNbT5" },
-            { num: 336, title: "MA SAPINAGY TO ANINI CI YIS", driveId: "1z_Q1jXjJRCn_7LDuHC-KgUaazoh0_ONy" },
-            { num: 337, title: "MALA LIYAS A LADIW", driveId: "1uweJtqYhnvjg9z1drsrxaG0TyY7wIgz_" },
-            { num: 338, title: "MELIEN KYA RARAW", driveId: "1a97f-X0Zcr7Yq7EhxEflSk1u2m9Jdwk3" },
-            { num: 339, title: "PATIREGAN A CIWCIKA", driveIds: ["1osOwrySN0K0fVijxlY_uBnnyoae74b0q", "1e6-TBC6AADJHDLlOBBo1FFtJk-K5q_Av"] },
-            { num: 340, title: "PA 'ICEL NO WAMA", driveId: "1_s3AFqetCNdVwK0udtRyUKciSAVLWESL" },
-            { num: 341, title: "HALYLOYA", driveId: "1bkgir-kACLPd07Z0kq9moalXzge6pd-Z" },
-            { num: 342, title: "KA 'IWILAN KO 'ORIP I SEKAL", driveId: "1ngpMQmcohupIxVrcT0bUKg2tMP3oRu0s" },
-            { num: 343, title: "DIMOKOSEN KAMI AMA", driveId: "1aInSo7lqByvfmZXaMWddqhE0nJSxZ5b4" },
-            { num: 344, title: "TADAMMANAY A KAWAS", driveId: "12fMITbacnLxsOP9B3HyF0qfycg7SYhKX" },
-            { num: 345, title: "MA LECAD TO PALAFAGAY", driveId: "1Onm3Ri5XCUAYImHKVS7YJBuhWLw7OkkE" },
-            { num: 346, title: "MA POHAWAY TO MA DO'EGAY", driveId: "17EE3RJHzcYGBr_zOaPzXpeaoLO5b6JxZ" },
-            { num: 347, title: "MA SINANOTAY A 'ORIP", driveId: "1j5KUA90w_TTp7yHDLDpE3bEhn6JR0BTi" },
-            { num: 348, title: "HEMEKN KO MIKOMI", driveId: "1nRzeRgK4M8gaRin3MSo6rN47j95Dck_R" },
-            { num: 349, title: "SANO HANAAY ATO TO'EM KO 'ORIP", driveId: "1OCZdDSOBwtB4esuS2w3MuEWjhXflSKxB" },
-            { num: 350, title: "PA TAPALAY CI YIS TISOWAN", driveId: "1YedpA2E9Vrwc1J-_Bw-MsHoQUWKSoKxl" },
-            { num: 351, title: "FANOHOGAY A 'ORIP", driveId: "1JHyAdmgjfLpyn1si7nPI5eDS1urlycEL" },
-            { num: 352, title: "PA 'ORIPAY A MIKOMI", driveId: "1k4ei5it70XgspzS8pBNjlFpfZPMupmah" },
-            { num: 353, title: "HAKELOGEN KO WAMA", driveId: "13x8hxMTIeX-OA9mU0xlkEGy5bKSYLmZR" },
-            { num: 354, title: "AKA SIWALA TO WAMA", driveId: "19I4-xmlpdWYc7FJTQTLevMVUaVzjS2dH" },
-            { num: 355, title: "TAPALEN KAMI AMA", driveId: "1yfoKRmynwzaZuMiVJT8BvgBNUnMuf4Ls" },
-            { num: 356, title: "I KAKAAY NO SEKAL CI YIS", driveId: "1yJzbw9CVyKVjUBe3TI05ujLbv13NNjWa" },
-            { num: 357, title: "CEKADEN KOPI SADAY", driveIds: ["13fJkRHz-ME_WzlOo8Z8vUdw3e1SmEESC", "1vXaTLzUjLMbaHKJvJoPJFHaIG9oMYYEo"] },
-            { num: 358, title: "AKA PILIYAS CI YISAN", driveId: "1lTqLVfOsOhpvhYTnh9vJpJMbwIEHpgtG" },
-            { num: 359, title: "I DIMELAY NI YIS A SURI", driveIds: ["1i4iT9DWeqtKG_6VQroFQRHl-Cz0rDZoQ", "1X1cJV0GlJuDMCTMMi4E9jp2xAXk2pkA6"] },
-            { num: 360, title: "MI TOTATAY CI YIS", driveId: "1F-uAdYyoKQvTEiVOPowILEyuinJBwSIS" },
-            { num: 361, title: "CA'OFEN KA KO AMA", driveId: "1nDLkNmrKY75yH6wGg4djktNoJISbmMOA" },
-            { num: 362, title: "TADA MANAY 'ICEL NI YIS", driveId: "1w64qE9IeEjj7YZ_0MMVAm6ObhZNe02nR" },
-            { num: 363, title: "MI DIMOKOSAY CI YIS", driveId: "1yafuYWjfJqKIaDIHGu-mbTkJHjlhKmT_" },
-            { num: 364, title: "SALIMLAEN KO 'ORIP", driveId: "1Uhf8qsB_a50chfaLkZ3u19-Tw3byURr_" },
-            { num: 365, title: "TADAMANAY GAGAN NI YIS", driveId: "1or8YsM1THb9Yqh5Xp2rcV42pJO7lDS7K" },
-            { num: 366, title: "LIMLAAY CI YIS", driveId: "15ZPQV7rdvdJqboZG4YY5CNeSefxgMXiL" },
-            { num: 367, title: "HEMEKAN NITA CI YIS", driveId: "16HuZwqFIYKirrLKX8fhZ4xB4SRQdnGYn" },
-            { num: 368, title: "MI 'OCIL CI YISAN", driveId: "1vJse6RAVLsZ2x4xpGGjzJpxqevPDMoLY" },
-            { num: 369, title: "YA SIDA'ITAY KAWAS", driveId: "171rwtCPQLkYTu3xS3F3iyP5ct1rbIXMY" },
-            { num: 370, title: "I COWA KOKA HICELAAN", driveId: "187MVE9aJejlvb7VcxbqqT8Gk9_LPngN9" },
-            { num: 371, title: "FAGCALAY KITIRAAN", driveId: "1dnx8994VdjT3XI_l1dlt3z1ER4Opqv45" },
-            { num: 372, title: "SIKOLEN KAMI AMA", driveId: "1PXJjPQzmnjCvdUNNfitRpDYmhNrjmFdw" },
-            { num: 373, title: "TELIEN KO 'ORENOG", driveId: "1GUv7oRo-8WHolEB5j3Wcwx3tpxPGsWXg" },
-            { num: 374, title: "MA ROROAY NO RARAW", driveId: "1IIFs27GvCi6c8VOjZI1u1_tu1fVYIW6Y" },
-            { num: 375, title: "KA FANA' TADA KAWAS", driveIds: ["1YcMo_tVGNLYHxMYBVbEsJi7tHn2kzpAf", "1LmGfiVNz7ph-ScnVG7qZ5SiigwWVWG8M"] },
-            { num: 376, title: "TADA MANAY CI YIS", driveId: "16zE0X-6ygf86cIapssS4CdASFADwHXNb" },
-            { num: 377, title: "KAPI LAYAP TO SYLY", driveId: "1QgXjDRvf-6tp52_uXTydHDCFHZfYw2J6" },
-            { num: 378, title: "SAGA'AYEN TOKO PI LIYAS", driveId: "18EriB2dp9teIGP3m9evdlDloIX4zs8Au" },
-            { num: 379, title: "KA FAHEKAAN A SIDA'IT", driveId: "19vnHdWrzZ0qljRuwffIi6Wubtbs9W9tr" },
-            { num: 380, title: "MI LIYAW MA SASO 'ARAW", driveId: "1UyGHQhtDWNZjx6-XrIQEkm3xgAuWzcL8" },
-            { num: 381, title: "DAYAIYAY A SONI", driveId: "1vnUT1cRItbyGjXBm9y1doRfyDtZvx98e" },
-            { num: 382, title: "TADA MANAY SIDA'IT", driveId: "14r9nR7pumJA6zcVClwt6NUSyV8qdnR5O" },
-            { num: 383, title: "I KISIMANIAY CI YIS", driveId: "19fAEUw25DNWMObz9zpHU0gGqYa4Ufhk7" },
-            { num: 384, title: "TATA PA LOSIAGEN CI YIS", driveId: "1NB33oxqpXk5YrhnGF_jdhfHSyCRqUSOb" },
-            { num: 385, title: "MA SEPOL NAI KALA KOLIAN", driveId: "1ROye7LmEQb_ouvWg65VEAT0RChdrI7g2" },
-            { num: 386, title: "'OLIC", driveId: "1kNv-YJmNf2aff8GxQipsQbPb6zTHLGUl" },
-            { num: 387, title: "PI KAWAY NO WAMA,", driveId: "1qvV1V_NuW59yIJXfBvibYENwHJ8lUoEF" },
-            { num: 388, title: "DO'DOEN KO LALAN NO WAMA", driveId: "1K4zSDiC5t6wYLz0Pl_mm8exDEHENd8kM" },
-            { num: 389, title: "AKA PI LIYAS TYA YILOSALIM", driveId: "12LIDVeYyaBGKj7SYG2ZRm89CGYSwhcLK" },
-            { num: 390, title: "ODAMAEN NI YIS KAKO", driveId: "1ptkNoz4SihV9hhXGNXEy5FPpee-imUZV" },
-            { num: 391, title: "KITIGEN TA KO TAMDAW'", driveId: "1owTf57zadavO9ZRblHCtpAy3VL70w3O6" },
-            { num: 392, title: "'OLICEN TADA KAWAS CI YIS", driveId: "1bCsqpKtiHKaj6fugutmFTd8MZntnQbkP" },
-            { num: 393, title: "TI 'ELEN CI YIS IRA KO LIHADAY", driveId: "109kY1j4D3jp3UErO-bsIM5fNE_49jNIm" },
-            { num: 394, title: "AMA SA FAGCALEN FALOCO", driveId: "1ZBhLZwwWKv26Ix0f6MCC3F0x1gRRf3HG" },
-            { num: 395, title: "PA TAPALAY CI YIS", driveId: "1mmlvgY5FiRa7310lUt-hz62aE7xOz9Mf" },
-            { num: 396, title: "ILAAY KO MI FAWAAY MI TOLON TISOWAN", driveId: "13hMPjfsfCeTYiKLIsVgvpnDwqLNR4P2s" },
-            { num: 397, title: "AMA OCOLEN KA KO", driveId: "1u8-___wP_IGZ7FeZ9MhcpspYXov3toGh" },
-            { num: 398, title: "OKA FAHEKAAN KAMAY ISO A MA", driveId: "1mSoFx-rN0cxijiO-8_C3-hE88y4oiAqI" },
-            { num: 399, title: "MAPA LEMEDAY A LOMA", driveId: "15ntmegxOLtKnS9CUaFyk0zqlCcaAviEg" },
-            { num: 400, title: "AMAAW KELIDEN KO LAKAT", driveId: "1tHCq08V7nIvPNxNAEploDPnt1GkzSECl" },
-            { num: 401, title: "Salikaka a mapulong", driveId: "1NLvLEsBPv42ECaBO4HFI-BlAIebZLvI1" },
-            { num: 402, title: "SINYIS KYWKAY", driveId: "1S8C3tAxesnR3lAtRivQzivrFmDAQq3Hi" },
-            { num: 403, title: "HAKOWAAY KO LIMLA NI YIS", driveId: "1iGPPJGhjDKlO9-A1MjIADEmFMggrPEFc" },
-            { num: 404, title: "MI KOWANAY TO LOMI", driveId: "1xDP9m9EZ_9mbzSiy82_tE9cGOtf87PnW" },
-            { num: 405, title: "MA TOGAL KO NIKA HEMEK", driveId: "1CoMkbEirDTXnRDfbJH_FApu6f5eDCcL7" },
-            { num: 406, title: "MELIEN KO PI HAKELOG TO KAWAS", driveId: "1l3rUc21HJUlP-7_oTrhhzV0Gg3OiXmun" },
-            { num: 407, title: "KIGIDEN CI YIS", driveId: "1oXjKPNRUMjApws0iEkF5w7_CXVzmJIsf" },
-            { num: 408, title: "SA CEKA CEKADEN", driveId: "18rSZlYz51cl7jIl7gvPusOOJ-ZeSPhQ2" },
-            { num: 409, title: "OLICEN GAGAN NI YIS", driveId: "17jVg5_7GtsZWS6AXMlTVRezAqefZ69fo" },
-            { num: 410, title: "MI LIYAW MALA LITAHOM", driveId: "1rXA-8rimpW6lClK40r0d2_D2thaEufeL" },
-            { num: 411, title: "Ci Yis kopi Tieryan", driveId: "1hmJrtcnzUndUZmmyN14yVRaeuIJyPGP-" },
-            { num: 412, title: "MAHADIMELAY NO KAWAS A TAMDAW", driveId: "12UTPlJ6140UhDZqhQ9gqK747d7_PYLqz" }
+            { num: 311, title: "HEMEKEN KOPI KANSIA TO Wama", driveId: "1zARVtT_2Ga6P-qfZgZ_PxCtiEyJ6RShM",
+                lyrics: [
+                        "Hemmek ken nita ko Wama ci Yis\nhem mek ken nita ko Wama\nhemmekken nita  ko Wama ci Yis\nhemmek ken nita ko Wama.\nHalyloya Halyloya\nhemmekken nita ko Wama\nHalyloya Halyloya\nhemmekken nita ko Wama",
+                        "‘Olic cen nita ko Wama ci Yis\n‘olic cen nita ko Wama\n‘oliccen nita  ko Wama ci Yis\n‘oliccen nita ko Wama\nHalyloya Halyloya\n‘oliccen nita ko Wama\nHalyloya Halyloya\n‘oliccen nita ko Wama",
+                        "Toolen nita ko Wama ci Yis\ntoolen nita ko Wama\ntoolen nita  ko Wama ci Yis\ntoolen nita ko Wama\nHalyloya Halyloya\ntoolen nita ko Wama\nHalyloya Halyloya\ntoolen nita ko Wama", 
+                        "Kansiaen nita ko Wama ci Yis\nkansiaen nita ko Wama\nkansiaen nita  ko Wama ci Yis\nkansiaen nita ko Wama\nHalyloya Halyloya\nkansiaen nita ko Wama\nHalyloya Halyloya\nkansiaen nita ko Wama",
+                    ]
+            },
+            { num: 312, title: "CI Yis KO TI 'ELEN", driveId: "1gphw1vnAsCDWrlkUigbAXMHMQS1n4Kcx", 
+                lyrics: [
+                        "Ila ko hakararomman no faloco’\nlicayen nita ci Yis\nila ko hakararomman no faloco’\nlicayen nita ci Yis\nila ko Se'ley ila ko Se'ley mihinommay titanan\nila ko Se'ley ila ko Se'ley mihinommay titanan",
+                        "Ila ko hakatomangiccan no ‘orip\nti‘elen nita ci Yis\nila ko hakatomangiccan no ‘orip\nti‘elen nita ci Yis\nila ko Se'ley ila ko Se'ley mihinommay titanan\nila ko Se'ley ila ko Se'ley mihinommay titanan",
+                        "Ila ko kalopades no ‘orip pita\naka tawalen ci Yis\nila ko kalopades no ‘orip pita\na ka tawalen ci Yis\nila ko Se'ley ila ko Se'ley mihinommay titanan\nila ko Se'ley ila ko Se'ley mi hinommay titanan",
+                    ]
+            },
+            { num: 313, title: "KA LIPAHAKAN KYA ROMA' I KAKARAYAN", driveId: "1Gguu7kxfMgcvajRgxCCW1S5pfxzrNlKJ", 
+                lyrics: [
+                        "Kalipahakan roma’ itira kakarayan\npatalaan no kawas a roma’\no kamaro’an noya fagcalay a tamedaw\nmalakapot to Wama ci Yisan\nitira kakarayan itiraay ko saka‘orip pita\nawaayto ko lolay awaay to kopatay\nkalipahakan nita a roma’",
+                        "Kalipahakan roma’ itira kakarayan\nmasaso‘araw to ci i yisan\nwa sifinen ni Yis koya losa’ nomita\nawa ko hakararomman nita\nitira kakarayan awaay to kosemsem to latiih\nawa kopatolasan kalipahak itira\nmalacafay to wama ci Yisan"
+                ]
+            },
+            { num: 314, title: "MI LISO'AY KO SALIKAKA", driveId: "1q9eehYxCCcn2BSq1FJv0aXsRYlvD4aXv", 
+                lyrics: [
+                ]
+             },
+            { num: 315, title: "HEMEKEN TA CI Yis", driveId: "1nX9kdefjCr7HUkzM6RSnRlCjVQwRnjp-", 
+                lyrics: [
+                ]
+             },
+            { num: 316, title: "MA FANA' CI Yis TO LALOM NO MISO", driveId: "1lQPM-Mb0XVSGcRxqwBuCvDdpOISHbvO_", 
+                lyrics: [
+                ]
+             },
+            { num: 317, title: "'ALETEGAY A RARAW", driveId: "150lbT26UAiVa8k9Q06RUGnCVXE-ZxOp5", 
+                lyrics: [
+                ]
+             },
+            { num: 318, title: "ANINI MI TOOL TO Wama", driveId: "1QorVq4bKbIzjv3L6PO6KzT4ISL3sEi-M", 
+                lyrics: [
+                ]
+             },
+            { num: 319, title: "MI COMPIAY KO Wama KAKI TILAAN", driveId: "16WKsYBQNPcx2Y4-YszHM92VGrPqWXS1D", 
+                lyrics: [
+                ]
+             },
+            { num: 320, title: "HALYLOYA 'OLICEN KO Wama", driveId: "16iysXKW2hZNIagZAq3B2KP31TOmoVa6R", 
+                lyrics: [
+                ]
+             },
+            { num: 321, title: "AKA PI SOLIKOL AMI NEGNEG", driveId: "1kNkBEeuUCLgJ7iMIiq7rkZYAL4XzAN_z", 
+                lyrics: [
+                ]
+             },
+            { num: 322, title: "MI KELID KO Wama PANOKAY", driveId: "1_AShrW5avjShv_7QXo_0OE71Z4HeslQA", 
+                lyrics: [
+                ]
+             },
+            { num: 323, title: "YA HANA I YAFAR", driveId: "1XrOdeApHufFpJkOx7y6cA74iyl7yf8U2", 
+                lyrics: [
+                ]
+             },
+            { num: 324, title: "SIDA'IT NI Yis", driveId: "1_ujT0Rxj2KwFpXPOQuqmHzxC7YUnj7B7", 
+                lyrics: [
+                ]
+             },
+            { num: 325, title: "PA LAFAGAY KAKO I TINI HEKAL", driveId: "1MopFxJQUdbx-I_8zgXPgeZKKb3gxUKWi", 
+                lyrics: [
+                ]
+             },
+            { num: 326, title: "TOWLEN KO SOWAL NO Wama", driveId: "1a0r8fvdQTpjPNynNA-WSM-s04EvQZyXR", 
+                lyrics: [
+                ]
+             },
+            { num: 327, title: "LAGDAWAY A KILAG", driveId: "1HySZ75l7NfCvixJl0If3u2qfe87QPuMs", 
+                lyrics: [
+                ]
+             },
+            { num: 328, title: "MAMI LIYAS TO ROMA", driveId: "1p6LyOLdAIsKajGEsdXrEZFKh6_PSGXlN", 
+                lyrics: [
+                ]
+             },
+            { num: 329, title: "O FAKISOSO' A KILAG", driveId: "1c0ZCaeMTyZcPSFrVqrrCy4YIBhWKqJWR", 
+                lyrics: [
+                ]
+             },
+            { num: 330, title: "CECAYAY TO A LAROMA' AN", driveId: "1Sn9Kp8bJQzPPoouM83o9w80ec7MAxenX", 
+                lyrics: [
+                ]
+             },
+            { num: 331, title: "KALAMKAMEN KO PI 'OCIL", driveId: "1EdovWGhPD73kAmn080fSKw3F8USHCv8g", 
+                lyrics: [
+                ]
+             },
+            { num: 332, title: "PA 'ICELEN KO FALOGO", driveId: "1Es2x7OwYZmzL7Hrs-0VwA30ODBdn2OLM", 
+                lyrics: [
+                ]
+             },
+            { num: 333, title: "HARATEGEN CI Yis", driveId: "1M-8vuLcLoNTiYktsCDVSj_huCMHvgCQo", 
+                lyrics: [
+                ]
+             },
+            { num: 334, title: "PA 'ORIPAY A SOFITAY", driveId: "1gXoOg6gb7bMi9calaooENFvs5jyn49tA", 
+                lyrics: [
+                ]
+             },
+            { num: 335, title: "YA LIMLAAY A SOWAL", driveId: "16rSYdkbxnqTtAhxJGl1DhW0OLIhuNbT5", 
+                lyrics: [
+                ]
+             },
+            { num: 336, title: "MA SAPINAGY TO ANINI CI Yis", driveId: "1z_Q1jXjJRCn_7LDuHC-KgUaazoh0_ONy", 
+                lyrics: [
+                ]
+             },
+            { num: 337, title: "MALA LIYAS A LADIW", driveId: "1uweJtqYhnvjg9z1drsrxaG0TyY7wIgz_", 
+                lyrics: [
+                ]
+             },
+            { num: 338, title: "MELIEN KYA RARAW", driveId: "1a97f-X0Zcr7Yq7EhxEflSk1u2m9Jdwk3", 
+                lyrics: [
+                ]
+             },
+            { num: 339, title: "PATIREGAN A CIWCIKA", driveIds: ["1osOwrySN0K0fVijxlY_uBnnyoae74b0q", "1e6-TBC6AADJHDLlOBBo1FFtJk-K5q_Av"], 
+                lyrics: [
+                ]
+             },
+            { num: 340, title: "PA 'ICEL NO Wama", driveId: "1_s3AFqetCNdVwK0udtRyUKciSAVLWESL", 
+                lyrics: [
+                ]
+             },
+            { num: 341, title: "HALYLOYA", driveId: "1bkgir-kACLPd07Z0kq9moalXzge6pd-Z", 
+                lyrics: [
+                ]
+             },
+            { num: 342, title: "KA 'IWILAN KO 'ORIP I SEKAL", driveId: "1ngpMQmcohupIxVrcT0bUKg2tMP3oRu0s", 
+                lyrics: [
+                ]
+             },
+            { num: 343, title: "DIMOKOSEN KAMI AMA", driveId: "1aInSo7lqByvfmZXaMWddqhE0nJSxZ5b4", 
+                lyrics: [
+                ]
+             },
+            { num: 344, title: "TADAMMANAY A KAWAS", driveId: "12fMITbacnLxsOP9B3HyF0qfycg7SYhKX", 
+                lyrics: [
+                ]
+             },
+            { num: 345, title: "MA LECAD TO PALAFAGAY", driveId: "1Onm3Ri5XCUAYImHKVS7YJBuhWLw7OkkE", 
+                lyrics: [
+                ]
+             },
+            { num: 346, title: "MA POHAWAY TO MA DO'EGAY", driveId: "17EE3RJHzcYGBr_zOaPzXpeaoLO5b6JxZ", 
+                lyrics: [
+                ]
+             },
+            { num: 347, title: "MA SINANOTAY A 'ORIP", driveId: "1j5KUA90w_TTp7yHDLDpE3bEhn6JR0BTi", 
+                lyrics: [
+                ]
+             },
+            { num: 348, title: "HEMEKN KO MIKOMI", driveId: "1nRzeRgK4M8gaRin3MSo6rN47j95Dck_R", 
+                lyrics: [
+                ]
+             },
+            { num: 349, title: "SANO HANAAY ATO TO'EM KO 'ORIP", driveId: "1OCZdDSOBwtB4esuS2w3MuEWjhXflSKxB", 
+                lyrics: [
+                ]
+             },
+            { num: 350, title: "PA TAPALAY CI Yis TISOWAN", driveId: "1YedpA2E9Vrwc1J-_Bw-MsHoQUWKSoKxl", 
+                lyrics: [
+                ]
+             },
+            { num: 351, title: "FANOHOGAY A 'ORIP", driveId: "1JHyAdmgjfLpyn1si7nPI5eDS1urlycEL", 
+                lyrics: [
+                ]
+             },
+            { num: 352, title: "PA 'ORIPAY A MIKOMI", driveId: "1k4ei5it70XgspzS8pBNjlFpfZPMupmah", 
+                lyrics: [
+                ]
+             },
+            { num: 353, title: "HAKELOGEN KO Wama", driveId: "13x8hxMTIeX-OA9mU0xlkEGy5bKSYLmZR", 
+                lyrics: [
+                ]
+             },
+            { num: 354, title: "AKA SIWALA TO Wama", driveId: "19I4-xmlpdWYc7FJTQTLevMVUaVzjS2dH", 
+                lyrics: [
+                ]
+             },
+            { num: 355, title: "TAPALEN KAMI AMA", driveId: "1yfoKRmynwzaZuMiVJT8BvgBNUnMuf4Ls", 
+                lyrics: [
+                ]
+             },
+            { num: 356, title: "I KAKAAY NO SEKAL CI Yis", driveId: "1yJzbw9CVyKVjUBe3TI05ujLbv13NNjWa", 
+                lyrics: [
+                ]
+             },
+            { num: 357, title: "CEKADEN KOPI SADAY", driveIds: ["13fJkRHz-ME_WzlOo8Z8vUdw3e1SmEESC", "1vXaTLzUjLMbaHKJvJoPJFHaIG9oMYYEo"], 
+                lyrics: [
+                ]
+             },
+            { num: 358, title: "AKA PILIYAS CI YisAN", driveId: "1lTqLVfOsOhpvhYTnh9vJpJMbwIEHpgtG", 
+                lyrics: [
+                ]
+             },
+            { num: 359, title: "I DIMELAY NI Yis A SURI", driveIds: ["1i4iT9DWeqtKG_6VQroFQRHl-Cz0rDZoQ", "1X1cJV0GlJuDMCTMMi4E9jp2xAXk2pkA6"], 
+                lyrics: [
+                ]
+             },
+            { num: 360, title: "MI TOTATAY CI Yis", driveId: "1F-uAdYyoKQvTEiVOPowILEyuinJBwSIS", 
+                lyrics: [
+                ]
+             },
+            { num: 361, title: "CA'OFEN KA KO AMA", driveId: "1nDLkNmrKY75yH6wGg4djktNoJISbmMOA", 
+                lyrics: [
+                ]
+             },
+            { num: 362, title: "TADA MANAY 'ICEL NI Yis", driveId: "1w64qE9IeEjj7YZ_0MMVAm6ObhZNe02nR", 
+                lyrics: [
+                ]
+             },
+            { num: 363, title: "MI DIMOKOSAY CI Yis", driveId: "1yafuYWjfJqKIaDIHGu-mbTkJHjlhKmT_", 
+                lyrics: [
+                ]
+             },
+            { num: 364, title: "SALIMLAEN KO 'ORIP", driveId: "1Uhf8qsB_a50chfaLkZ3u19-Tw3byURr_", 
+                lyrics: [
+                ]
+             },
+            { num: 365, title: "TADAMANAY GAGAN NI Yis", driveId: "1or8YsM1THb9Yqh5Xp2rcV42pJO7lDS7K", 
+                lyrics: [
+                ]
+             },
+            { num: 366, title: "LIMLAAY CI Yis", driveId: "15ZPQV7rdvdJqboZG4YY5CNeSefxgMXiL", 
+                lyrics: [
+                ]
+             },
+            { num: 367, title: "HEMEKAN NITA CI Yis", driveId: "16HuZwqFIYKirrLKX8fhZ4xB4SRQdnGYn", 
+                lyrics: [
+                ]
+             },
+            { num: 368, title: "MI 'OCIL CI YisAN", driveId: "1vJse6RAVLsZ2x4xpGGjzJpxqevPDMoLY", 
+                lyrics: [
+                ]
+             },
+            { num: 369, title: "YA SIDA'ITAY KAWAS", driveId: "171rwtCPQLkYTu3xS3F3iyP5ct1rbIXMY", 
+                lyrics: [
+                ]
+             },
+            { num: 370, title: "I COWA KOKA HICELAAN", driveId: "187MVE9aJejlvb7VcxbqqT8Gk9_LPngN9", 
+                lyrics: [
+                ]
+             },
+            { num: 371, title: "FAGCALAY KITIRAAN", driveId: "1dnx8994VdjT3XI_l1dlt3z1ER4Opqv45", 
+                lyrics: [
+                ]
+             },
+            { num: 372, title: "SIKOLEN KAMI AMA", driveId: "1PXJjPQzmnjCvdUNNfitRpDYmhNrjmFdw", 
+                lyrics: [
+                ]
+             },
+            { num: 373, title: "TELIEN KO 'ORENOG", driveId: "1GUv7oRo-8WHolEB5j3Wcwx3tpxPGsWXg", 
+                lyrics: [
+                ]
+             },
+            { num: 374, title: "MA ROROAY NO RARAW", driveId: "1IIFs27GvCi6c8VOjZI1u1_tu1fVYIW6Y", 
+                lyrics: [
+                ]
+             },
+            { num: 375, title: "KA FANA' TADA KAWAS", driveIds: ["1YcMo_tVGNLYHxMYBVbEsJi7tHn2kzpAf", "1LmGfiVNz7ph-ScnVG7qZ5SiigwWVWG8M"], 
+                lyrics: [
+                ]
+             },
+            { num: 376, title: "TADA MANAY CI Yis", driveId: "16zE0X-6ygf86cIapssS4CdASFADwHXNb", 
+                lyrics: [
+                ]
+             },
+            { num: 377, title: "KAPI LAYAP TO SYLY", driveId: "1QgXjDRvf-6tp52_uXTydHDCFHZfYw2J6", 
+                lyrics: [
+                ]
+             },
+            { num: 378, title: "SAGA'AYEN TOKO PI LIYAS", driveId: "18EriB2dp9teIGP3m9evdlDloIX4zs8Au", 
+                lyrics: [
+                ]
+             },
+            { num: 379, title: "KA FAHEKAAN A SIDA'IT", driveId: "19vnHdWrzZ0qljRuwffIi6Wubtbs9W9tr", 
+                lyrics: [
+                ]
+             },
+            { num: 380, title: "MI LIYAW MA SASO 'ARAW", driveId: "1UyGHQhtDWNZjx6-XrIQEkm3xgAuWzcL8", 
+                lyrics: [
+                ]
+             },
+            { num: 381, title: "DAYAIYAY A SONI", driveId: "1vnUT1cRItbyGjXBm9y1doRfyDtZvx98e", 
+                lyrics: [
+                ]
+             },
+            { num: 382, title: "TADA MANAY SIDA'IT", driveId: "14r9nR7pumJA6zcVClwt6NUSyV8qdnR5O", 
+                lyrics: [
+                ]
+             },
+            { num: 383, title: "I KISIMANIAY CI Yis", driveId: "19fAEUw25DNWMObz9zpHU0gGqYa4Ufhk7", 
+                lyrics: [
+                ]
+             },
+            { num: 384, title: "TATA PA LOSIAGEN CI Yis", driveId: "1NB33oxqpXk5YrhnGF_jdhfHSyCRqUSOb", 
+                lyrics: [
+                ]
+             },
+            { num: 385, title: "MA SEPOL NAI KALA KOLIAN", driveId: "1ROye7LmEQb_ouvWg65VEAT0RChdrI7g2", 
+                lyrics: [
+                ]
+             },
+            { num: 386, title: "'OLIC", driveId: "1kNv-YJmNf2aff8GxQipsQbPb6zTHLGUl", 
+                lyrics: [
+                ]
+             },
+            { num: 387, title: "PI KAWAY NO Wama,", driveId: "1qvV1V_NuW59yIJXfBvibYENwHJ8lUoEF", 
+                lyrics: [
+                ]
+             },
+            { num: 388, title: "DO'DOEN KO LALAN NO Wama", driveId: "1K4zSDiC5t6wYLz0Pl_mm8exDEHENd8kM", 
+                lyrics: [
+                ]
+             },
+            { num: 389, title: "AKA PI LIYAS TYA YILOSALIM", driveId: "12LIDVeYyaBGKj7SYG2ZRm89CGYSwhcLK", 
+                lyrics: [
+                ]
+             },
+            { num: 390, title: "ODAMAEN NI Yis KAKO", driveId: "1ptkNoz4SihV9hhXGNXEy5FPpee-imUZV", 
+                lyrics: [
+                ]
+             },
+            { num: 391, title: "KITIGEN TA KO TAMDAW'", driveId: "1owTf57zadavO9ZRblHCtpAy3VL70w3O6", 
+                lyrics: [
+                ]
+             },
+            { num: 392, title: "'OLICEN TADA KAWAS CI Yis", driveId: "1bCsqpKtiHKaj6fugutmFTd8MZntnQbkP", 
+                lyrics: [
+                ]
+             },
+            { num: 393, title: "TI 'ELEN CI Yis IRA KO LIHADAY", driveId: "109kY1j4D3jp3UErO-bsIM5fNE_49jNIm", 
+                lyrics: [
+                ]
+             },
+            { num: 394, title: "AMA SA FAGCALEN FALOCO", driveId: "1ZBhLZwwWKv26Ix0f6MCC3F0x1gRRf3HG", 
+                lyrics: [
+                ]
+             },
+            { num: 395, title: "PA TAPALAY CI Yis", driveId: "1mmlvgY5FiRa7310lUt-hz62aE7xOz9Mf", 
+                lyrics: [
+                ]
+             },
+            { num: 396, title: "ILAAY KO MI FAWAAY MI TOLON TISOWAN", driveId: "13hMPjfsfCeTYiKLIsVgvpnDwqLNR4P2s", 
+                lyrics: [
+                ]
+             },
+            { num: 397, title: "AMA OCOLEN KA KO", driveId: "1u8-___wP_IGZ7FeZ9MhcpspYXov3toGh", 
+                lyrics: [
+                ]
+             },
+            { num: 398, title: "OKA FAHEKAAN KAMAY ISO A MA", driveId: "1mSoFx-rN0cxijiO-8_C3-hE88y4oiAqI", 
+                lyrics: [
+                ]
+             },
+            { num: 399, title: "MAPA LEMEDAY A LOMA", driveId: "15ntmegxOLtKnS9CUaFyk0zqlCcaAviEg", 
+                lyrics: [
+                ]
+             },
+            { num: 400, title: "AMAAW KELIDEN KO LAKAT", driveId: "1tHCq08V7nIvPNxNAEploDPnt1GkzSECl", 
+                lyrics: [
+                ]
+             },
+            { num: 401, title: "Salikaka a mapulong", driveId: "1NLvLEsBPv42ECaBO4HFI-BlAIebZLvI1", 
+                lyrics: [
+                ]
+             },
+            { num: 402, title: "SINYis KYWKAY", driveId: "1S8C3tAxesnR3lAtRivQzivrFmDAQq3Hi", 
+                lyrics: [
+                ]
+             },
+            { num: 403, title: "HAKOWAAY KO LIMLA NI Yis", driveId: "1iGPPJGhjDKlO9-A1MjIADEmFMggrPEFc", 
+                lyrics: [
+                ]
+             },
+            { num: 404, title: "MI KOWANAY TO LOMI", driveId: "1xDP9m9EZ_9mbzSiy82_tE9cGOtf87PnW", 
+                lyrics: [
+                ]
+             },
+            { num: 405, title: "MA TOGAL KO NIKA HEMEK", driveId: "1CoMkbEirDTXnRDfbJH_FApu6f5eDCcL7", 
+                lyrics: [
+                ]
+             },
+            { num: 406, title: "MELIEN KO PI HAKELOG TO KAWAS", driveId: "1l3rUc21HJUlP-7_oTrhhzV0Gg3OiXmun", 
+                lyrics: [
+                ]
+             },
+            { num: 407, title: "KIGIDEN CI Yis", driveId: "1oXjKPNRUMjApws0iEkF5w7_CXVzmJIsf", 
+                lyrics: [
+                ]
+             },
+            { num: 408, title: "SA CEKA CEKADEN", driveId: "18rSZlYz51cl7jIl7gvPusOOJ-ZeSPhQ2", 
+                lyrics: [
+                ]
+             },
+            { num: 409, title: "OLICEN GAGAN NI Yis", driveId: "17jVg5_7GtsZWS6AXMlTVRezAqefZ69fo", 
+                lyrics: [
+                ]
+             },
+            { num: 410, title: "MI LIYAW MALA LITAHOM", driveId: "1rXA-8rimpW6lClK40r0d2_D2thaEufeL", 
+                lyrics: [
+                ]
+             },
+            { num: 411, title: "Ci Yis kopi Tieryan", driveId: "1hmJrtcnzUndUZmmyN14yVRaeuIJyPGP-", 
+                lyrics: [
+                ]
+             },
+            { num: 412, title: "MAHADIMELAY NO KAWAS A TAMDAW", driveId: "12UTPlJ6140UhDZqhQ9gqK747d7_PYLqz", 
+                lyrics: [
+                ]
+             }
         ];
 
         const savedTheme = localStorage.getItem('amis_theme');
+        const savedLyricsFontScale = parseFloat(localStorage.getItem('amis_lyrics_font_scale') || '1');
 
         let state = {
-            currentNum: 311,
+            currentNum: 0,
             currentPageIndex: 0,
+            currentStanzaIndex: 0,
             favorites: new Set(JSON.parse(localStorage.getItem('amis_favs') || '[]')),
             customUrls: JSON.parse(localStorage.getItem('amis_custom_urls') || '{}'),
             customAudioUrls: JSON.parse(localStorage.getItem('amis_custom_audio') || '{}'),
@@ -636,6 +1083,8 @@
             viewMode: 'list',
             searchQuery: '',
             theme: savedTheme === 'dark' ? 'dark' : 'light', // 預設亮色配色
+            lyricsVisible: false,
+            lyricsFontScale: isNaN(savedLyricsFontScale) ? 1 : Math.min(Math.max(0.8, savedLyricsFontScale), 2),
             zoom: 1,
             panX: 0,
             panY: 0,
@@ -664,6 +1113,8 @@
             currentBadge: document.getElementById('current-badge'),
             currentTitle: document.getElementById('current-title'),
             mobileCurrentTitle: document.getElementById('mobile-current-title'),
+            copyrightPanel: document.getElementById('copyright-panel'),
+            btnEnterFirstSong: document.getElementById('btn-enter-first-song'),
             scoreImg1: document.getElementById('score-img-1'),
             scoreImg2: document.getElementById('score-img-2'),
             imgContainer: document.getElementById('img-container'),
@@ -672,8 +1123,25 @@
             toastNotification: document.getElementById('toast-notification'),
             appBody: document.getElementById('app-body'),
 
+            btnLyricsToggle: document.getElementById('btn-lyrics-toggle'),
+            lyricsModeIcon: document.getElementById('lyrics-mode-icon'),
+            lyricsModeLabel: document.getElementById('lyrics-mode-label'),
+            lyricsPanel: document.getElementById('lyrics-panel'),
+            lyricsContentBox: document.getElementById('lyrics-content-box'),
+            lyricsBottomBar: document.getElementById('lyrics-bottom-bar'),
+            lyricsStanzaIndicator: document.getElementById('lyrics-stanza-indicator'),
+            lyricsText: document.getElementById('lyrics-text'),
+            btnLyricsPanelDec: document.getElementById('btn-lyrics-panel-dec'),
+            btnLyricsPanelInc: document.getElementById('btn-lyrics-panel-inc'),
+            lyricsPanelFontLabel: document.getElementById('lyrics-panel-font-label'),
+
+            zoomToolbarDivider: document.getElementById('zoom-toolbar-divider'),
+            zoomToolbarGroup: document.getElementById('zoom-toolbar-group'),
+
             floatPrevPage: document.getElementById('float-prev-page'),
             floatNextPage: document.getElementById('float-next-page'),
+            floatPrevStanza: document.getElementById('float-prev-stanza'),
+            floatNextStanza: document.getElementById('float-next-stanza'),
 
             btnThemeToggle: document.getElementById('btn-theme-toggle'),
             themeIcon: document.getElementById('theme-icon'),
@@ -717,6 +1185,31 @@
             inputCustomUrl: document.getElementById('input-custom-url')
         };
 
+        function getSongStanzas(song) {
+            if (!song || !song.lyrics) return [];
+            if (Array.isArray(song.lyrics)) {
+                return song.lyrics
+                    .map(s => (typeof s === 'string' ? s.trim() : ''))
+                    .filter(Boolean);
+            }
+            if (typeof song.lyrics === 'string' && song.lyrics.trim() !== '') {
+                return song.lyrics
+                    .trim()
+                    .split(/\n\s*\n/)
+                    .map(s => s.trim())
+                    .filter(Boolean);
+            }
+            return [];
+        }
+
+        function getSongLyricsSearchText(song) {
+            return getSongStanzas(song).join('\n');
+        }
+
+        function hasSongLyrics(song) {
+            return getSongStanzas(song).length > 0;
+        }
+
         function applyTheme(theme) {
             state.theme = theme === 'dark' ? 'dark' : 'light';
             localStorage.setItem('amis_theme', state.theme);
@@ -738,6 +1231,195 @@
 
         elements.btnThemeToggle.addEventListener('click', () => {
             applyTheme(state.theme === 'light' ? 'dark' : 'light');
+        });
+
+        function applyLyricsFontSize(scale) {
+            state.lyricsFontScale = Math.min(Math.max(0.8, Number(scale.toFixed(2))), 2);
+            localStorage.setItem('amis_lyrics_font_scale', state.lyricsFontScale.toString());
+
+            const basePx = 16;
+            const pct = `${Math.round(state.lyricsFontScale * 100)}%`;
+            elements.lyricsText.style.fontSize = `${Math.round(basePx * state.lyricsFontScale)}px`;
+            elements.lyricsPanelFontLabel.textContent = pct;
+        }
+
+        function adjustLyricsFont(delta) {
+            applyLyricsFontSize(state.lyricsFontScale + delta);
+        }
+
+        function updateStanzaButtons(stanzas) {
+            const count = stanzas.length;
+            if (state.currentNum !== 0 && state.lyricsVisible && count > 1) {
+                elements.floatPrevStanza.classList.remove('hidden');
+                elements.floatNextStanza.classList.remove('hidden');
+                elements.floatPrevStanza.disabled = state.currentStanzaIndex <= 0;
+                elements.floatNextStanza.disabled = state.currentStanzaIndex >= count - 1;
+                elements.floatPrevStanza.classList.toggle('opacity-40', state.currentStanzaIndex <= 0);
+                elements.floatNextStanza.classList.toggle('opacity-40', state.currentStanzaIndex >= count - 1);
+            } else {
+                elements.floatPrevStanza.classList.add('hidden');
+                elements.floatNextStanza.classList.add('hidden');
+            }
+        }
+
+        function renderLyricsForSong(song) {
+            if (!song) return;
+            const stanzas = getSongStanzas(song);
+            if (stanzas.length === 0) {
+                updateStanzaButtons([]);
+                return;
+            }
+
+            if (state.currentStanzaIndex >= stanzas.length) state.currentStanzaIndex = stanzas.length - 1;
+            if (state.currentStanzaIndex < 0) state.currentStanzaIndex = 0;
+
+            elements.lyricsStanzaIndicator.textContent = stanzas.length > 1
+                ? `第 ${state.currentStanzaIndex + 1} / ${stanzas.length} 節`
+                : '第 1 節';
+            elements.lyricsText.textContent = stanzas[state.currentStanzaIndex];
+            elements.lyricsContentBox.scrollTop = 0;
+            updateStanzaButtons(stanzas);
+        }
+
+        function syncDisplayMode(song) {
+            if (state.currentNum === 0) {
+                state.lyricsVisible = false;
+                elements.appBody.classList.remove('lyrics-mode');
+                elements.btnLyricsToggle.classList.add('hidden');
+                elements.btnLyricsToggle.classList.remove('inline-flex');
+                elements.copyrightPanel.classList.remove('hidden');
+                elements.imgContainer.classList.add('hidden');
+                elements.lyricsPanel.classList.add('hidden');
+                elements.lyricsBottomBar.classList.add('hidden');
+                elements.lyricsBottomBar.classList.remove('flex');
+                elements.loadingSpinner.classList.add('hidden');
+                elements.zoomToolbarDivider.classList.add('hidden');
+                elements.zoomToolbarGroup.classList.add('hidden');
+                elements.floatPrevPage.classList.add('hidden');
+                elements.floatNextPage.classList.add('hidden');
+                updateStanzaButtons([]);
+                return;
+            }
+
+            elements.copyrightPanel.classList.add('hidden');
+            const songHasLyrics = hasSongLyrics(song);
+
+            if (songHasLyrics) {
+                elements.btnLyricsToggle.classList.remove('hidden');
+                elements.btnLyricsToggle.classList.add('inline-flex');
+            } else {
+                elements.btnLyricsToggle.classList.add('hidden');
+                elements.btnLyricsToggle.classList.remove('inline-flex');
+                state.lyricsVisible = false;
+            }
+
+            if (state.lyricsVisible && songHasLyrics) {
+                // 文字歌詞模式：隱藏圖片、維持浮動按鈕顯示、下方中央顯示節數與字級
+                elements.appBody.classList.add('lyrics-mode');
+                elements.imgContainer.classList.add('hidden');
+                elements.loadingSpinner.classList.add('hidden');
+                elements.lyricsPanel.classList.remove('hidden');
+                elements.lyricsBottomBar.classList.remove('hidden');
+                elements.lyricsBottomBar.classList.add('flex');
+                elements.zoomToolbarDivider.classList.add('hidden');
+                elements.zoomToolbarGroup.classList.add('hidden');
+                elements.floatPrevPage.classList.add('hidden');
+                elements.floatNextPage.classList.add('hidden');
+
+                document.querySelectorAll('.auto-fade-btn.lyrics-persistent').forEach(btn => {
+                    btn.classList.remove('fade-out');
+                });
+                if (autoHideTimer) {
+                    clearTimeout(autoHideTimer);
+                    autoHideTimer = null;
+                }
+
+                elements.lyricsModeIcon.className = 'fa-solid fa-image text-xs';
+                elements.lyricsModeLabel.textContent = '樂譜';
+                elements.btnLyricsToggle.classList.add('border-brand-purple', 'text-brand-purple');
+                elements.btnLyricsToggle.title = '切回圖片樂譜';
+
+                renderLyricsForSong(song);
+            } else {
+                // 圖片樂譜模式：隱藏文字歌詞、恢復圖片與 3 秒自動隱藏機制
+                elements.appBody.classList.remove('lyrics-mode');
+                elements.lyricsPanel.classList.add('hidden');
+                elements.lyricsBottomBar.classList.add('hidden');
+                elements.lyricsBottomBar.classList.remove('flex');
+                elements.imgContainer.classList.remove('hidden');
+                elements.zoomToolbarDivider.classList.remove('hidden');
+                elements.zoomToolbarGroup.classList.remove('hidden');
+                updateStanzaButtons([]);
+
+                elements.lyricsModeIcon.className = 'fa-solid fa-align-left text-xs';
+                elements.lyricsModeLabel.textContent = '歌詞';
+                elements.btnLyricsToggle.classList.remove('border-brand-purple', 'text-brand-purple');
+                elements.btnLyricsToggle.title = '切換文字歌詞';
+
+                const ids = getSongDriveIds(song);
+                const totalPages = Math.max(1, ids.length);
+                if (totalPages > 1) {
+                    elements.floatPrevPage.classList.toggle('hidden', state.currentPageIndex <= 0);
+                    elements.floatNextPage.classList.toggle('hidden', state.currentPageIndex >= totalPages - 1);
+                } else {
+                    elements.floatPrevPage.classList.add('hidden');
+                    elements.floatNextPage.classList.add('hidden');
+                }
+            }
+        }
+
+        function setLyricsVisible(visible) {
+            if (state.currentNum === 0) return;
+            const song = songsData.find(s => s.num === state.currentNum);
+            if (visible && !hasSongLyrics(song)) {
+                state.lyricsVisible = false;
+                syncDisplayMode(song);
+                return;
+            }
+            state.lyricsVisible = visible;
+            if (visible) {
+                state.currentStanzaIndex = 0;
+            }
+            syncDisplayMode(song);
+            if (!state.lyricsVisible) {
+                showFloatingUIAndResetTimer();
+            }
+        }
+
+        function switchStanza(delta) {
+            if (state.currentNum === 0) return;
+            const song = songsData.find(s => s.num === state.currentNum);
+            const stanzas = getSongStanzas(song);
+            if (stanzas.length <= 1) return;
+            const nextIndex = state.currentStanzaIndex + delta;
+            if (nextIndex >= 0 && nextIndex < stanzas.length) {
+                state.currentStanzaIndex = nextIndex;
+                renderLyricsForSong(song);
+            }
+        }
+
+        elements.btnLyricsToggle.addEventListener('click', (e) => {
+            e.stopPropagation();
+            setLyricsVisible(!state.lyricsVisible);
+        });
+
+        elements.floatPrevStanza.addEventListener('click', (e) => {
+            e.stopPropagation();
+            switchStanza(-1);
+        });
+
+        elements.floatNextStanza.addEventListener('click', (e) => {
+            e.stopPropagation();
+            switchStanza(1);
+        });
+
+        elements.btnLyricsPanelDec.addEventListener('click', (e) => {
+            e.stopPropagation();
+            adjustLyricsFont(-0.1);
+        });
+        elements.btnLyricsPanelInc.addEventListener('click', (e) => {
+            e.stopPropagation();
+            adjustLyricsFont(0.1);
         });
 
         function getSongDriveIds(song) {
@@ -789,8 +1471,10 @@
             elements.songContainer.innerHTML = '';
             
             const filtered = songsData.filter(song => {
+                const lyricsText = getSongLyricsSearchText(song);
                 const matchesSearch = song.num.toString().includes(state.searchQuery) || 
-                                      song.title.toLowerCase().includes(state.searchQuery.toLowerCase());
+                                      song.title.toLowerCase().includes(state.searchQuery.toLowerCase()) ||
+                                      lyricsText.toLowerCase().includes(state.searchQuery.toLowerCase());
                 const matchesTab = state.activeTab === 'all' || state.favorites.has(song.num);
                 return matchesSearch && matchesTab;
             });
@@ -880,12 +1564,31 @@
         }
 
         function selectSong(num, pageIndex = 0) {
-            state.currentNum = num;
             state.currentPageIndex = pageIndex;
-            window.location.hash = `#${num}`;
+            state.currentStanzaIndex = 0;
+
+            if (num === 0) {
+                state.currentNum = 0;
+                state.lyricsVisible = false;
+                window.location.hash = '';
+                document.title = '版權宣告 | 真耶穌教會阿美語詩歌';
+                elements.currentBadge.textContent = '版權宣告';
+                elements.currentTitle.textContent = '山佳教會阿美語詩歌小組';
+                elements.mobileCurrentTitle.textContent = '版權宣告';
+                elements.btnAudio.classList.add('hidden');
+                elements.iconFavMain.className = 'fa-regular fa-bookmark';
+                syncDisplayMode(null);
+                resetZoom();
+                renderSongList();
+                showFloatingUIAndResetTimer();
+                return;
+            }
 
             const song = songsData.find(s => s.num === num);
             if (!song) return;
+
+            state.currentNum = num;
+            window.location.hash = `#${num}`;
 
             document.title = `第 ${song.num} 首 - ${song.title} | 真耶穌教會阿美語詩歌`;
 
@@ -906,62 +1609,52 @@
                 elements.btnAudio.classList.add('hidden');
             }
 
-            if (totalPages > 1) {
-                if (state.currentPageIndex > 0) {
-                    elements.floatPrevPage.classList.remove('hidden');
-                } else {
-                    elements.floatPrevPage.classList.add('hidden');
-                }
-
-                if (state.currentPageIndex < totalPages - 1) {
-                    elements.floatNextPage.classList.remove('hidden');
-                } else {
-                    elements.floatNextPage.classList.add('hidden');
-                }
-            } else {
-                elements.floatPrevPage.classList.add('hidden');
-                elements.floatNextPage.classList.add('hidden');
-            }
-
             if (state.favorites.has(num)) {
                 elements.iconFavMain.className = 'fa-solid fa-bookmark text-amber-500';
             } else {
                 elements.iconFavMain.className = 'fa-regular fa-bookmark';
             }
 
-            elements.loadingSpinner.classList.remove('hidden');
+            syncDisplayMode(song);
 
-            const isDualPage = ids.length >= 2;
-            if (isDualPage) {
-                const url1 = getImageUrl(num, 0);
-                const url2 = getImageUrl(num, 1);
-                elements.scoreImg1.className = "max-h-full max-w-[49%] w-auto h-auto rounded-none shadow-xl object-contain border border-slate-200/80 bg-white cursor-pointer";
-                elements.scoreImg2.className = "max-h-full max-w-[49%] w-auto h-auto rounded-none shadow-xl object-contain border border-slate-200/80 bg-white cursor-pointer";
-                elements.scoreImg2.classList.remove('hidden');
+            if (!state.lyricsVisible) {
+                elements.loadingSpinner.classList.remove('hidden');
 
-                Promise.all([
-                    loadSingleImage(elements.scoreImg1, url1, `A-${num} ${song.title} (P.1)`),
-                    loadSingleImage(elements.scoreImg2, url2, `A-${num} ${song.title} (P.2)`)
-                ]).then(() => {
-                    elements.loadingSpinner.classList.add('hidden');
-                });
-            } else {
-                const url1 = getImageUrl(num, state.currentPageIndex);
-                elements.scoreImg1.className = "max-h-full max-w-full w-auto h-auto rounded-none shadow-xl object-contain border border-slate-200/80 bg-white cursor-pointer";
-                elements.scoreImg2.classList.add('hidden');
-                elements.scoreImg2.src = "";
+                const isDualPage = ids.length >= 2;
+                if (isDualPage) {
+                    const url1 = getImageUrl(num, 0);
+                    const url2 = getImageUrl(num, 1);
+                    elements.scoreImg1.className = "max-h-full max-w-[49%] w-auto h-auto rounded-none shadow-xl object-contain border border-slate-200/80 bg-white cursor-pointer";
+                    elements.scoreImg2.className = "max-h-full max-w-[49%] w-auto h-auto rounded-none shadow-xl object-contain border border-slate-200/80 bg-white cursor-pointer";
+                    elements.scoreImg2.classList.remove('hidden');
 
-                loadSingleImage(elements.scoreImg1, url1, `A-${num} ${song.title} (P.${state.currentPageIndex + 1})`).then(() => {
-                    elements.loadingSpinner.classList.add('hidden');
-                });
+                    Promise.all([
+                        loadSingleImage(elements.scoreImg1, url1, `A-${num} ${song.title} (P.1)`),
+                        loadSingleImage(elements.scoreImg2, url2, `A-${num} ${song.title} (P.2)`)
+                    ]).then(() => {
+                        elements.loadingSpinner.classList.add('hidden');
+                    });
+                } else {
+                    const url1 = getImageUrl(num, state.currentPageIndex);
+                    elements.scoreImg1.className = "max-h-full max-w-full w-auto h-auto rounded-none shadow-xl object-contain border border-slate-200/80 bg-white cursor-pointer";
+                    elements.scoreImg2.classList.add('hidden');
+                    elements.scoreImg2.src = "";
+
+                    loadSingleImage(elements.scoreImg1, url1, `A-${num} ${song.title} (P.${state.currentPageIndex + 1})`).then(() => {
+                        elements.loadingSpinner.classList.add('hidden');
+                    });
+                }
             }
 
             resetZoom();
             renderSongList();
-            showFloatingUIAndResetTimer();
+            if (!state.lyricsVisible) {
+                showFloatingUIAndResetTimer();
+            }
         }
 
         function toggleFavorite(num) {
+            if (!num || num === 0) return;
             if (state.favorites.has(num)) {
                 state.favorites.delete(num);
             } else {
@@ -980,7 +1673,8 @@
         }
 
         function shareCurrentSong() {
-            const fullUrl = `https://ahookliu.github.io/TJCHymnAmis/#${state.currentNum}`;
+            const hashTarget = state.currentNum === 0 ? '#0' : `#${state.currentNum}`;
+            const fullUrl = `https://ahookliu.github.io/TJCHymnAmis/${hashTarget}`;
             navigator.clipboard.writeText(fullUrl).then(() => {
                 showToast();
             }).catch(() => {
@@ -1000,7 +1694,9 @@
 
         function showToast() {
             const toast = elements.toastNotification;
-            toast.textContent = `已複製第 ${state.currentNum} 首完整網址！`;
+            toast.textContent = state.currentNum === 0
+                ? '已複製第 0 頁完整網址！'
+                : `已複製第 ${state.currentNum} 首完整網址！`;
             toast.classList.remove('opacity-0', '-translate-y-2');
             toast.classList.add('opacity-100', 'translate-y-0');
             setTimeout(() => {
@@ -1010,13 +1706,22 @@
         }
 
         function navigateSong(delta) {
+            if (state.currentNum === 0) {
+                if (delta > 0 && songsData.length > 0) {
+                    selectSong(songsData[0].num, 0);
+                }
+                return;
+            }
             const newNum = state.currentNum + delta;
-            if (newNum >= 311 && newNum <= 412) {
+            if (newNum < 311) {
+                selectSong(0, 0);
+            } else if (newNum <= 412 && songsData.some(s => s.num === newNum)) {
                 selectSong(newNum, 0);
             }
         }
 
         function switchPage(delta) {
+            if (state.currentNum === 0) return;
             const song = songsData.find(s => s.num === state.currentNum);
             const ids = getSongDriveIds(song);
             if (ids.length > 1) {
@@ -1033,6 +1738,7 @@
         }
 
         function zoom(delta) {
+            if (state.currentNum === 0) return;
             state.zoom = Math.min(Math.max(0.5, state.zoom + delta), 4);
             updateTransform();
         }
@@ -1051,7 +1757,10 @@
             });
 
             if (autoHideTimer) clearTimeout(autoHideTimer);
+            if (state.lyricsVisible) return;
+
             autoHideTimer = setTimeout(() => {
+                if (state.lyricsVisible) return;
                 document.querySelectorAll('.auto-fade-btn').forEach(btn => {
                     btn.classList.add('fade-out');
                 });
@@ -1069,9 +1778,16 @@
             elements.appBody.classList.remove('hide-top-and-sidebar');
         }
 
+        elements.btnEnterFirstSong.addEventListener('click', (e) => {
+            e.stopPropagation();
+            selectSong(311, 0);
+        });
+
         elements.floatingMenuBtn.addEventListener('click', (e) => {
             e.stopPropagation();
-            showFloatingUIAndResetTimer();
+            if (!state.lyricsVisible) {
+                showFloatingUIAndResetTimer();
+            }
             if (state.topAndSidebarHidden) {
                 showTopAndSidebarAction();
             }
@@ -1079,8 +1795,17 @@
         });
 
         elements.viewport.addEventListener('click', (e) => {
-            if (e.target.closest('#floating-audio-bar') || e.target.closest('#url-modal') || e.target.closest('#about-modal') || e.target.closest('button')) return;
+            if (e.target.closest('#floating-audio-bar') || e.target.closest('#url-modal') || e.target.closest('#about-modal') || e.target.closest('#lyrics-content-box') || e.target.closest('#lyrics-bottom-bar') || e.target.closest('#copyright-card') || e.target.closest('button')) return;
             
+            if (state.lyricsVisible) {
+                if (state.topAndSidebarHidden) {
+                    showTopAndSidebarAction();
+                } else {
+                    hideTopAndSidebarAction();
+                }
+                return;
+            }
+
             if (state.floatingHidden) {
                 showFloatingUIAndResetTimer();
             } else {
@@ -1093,7 +1818,8 @@
         });
 
         elements.viewport.addEventListener('mousedown', (e) => {
-            if (e.target.closest('#floating-audio-bar') || e.target.closest('#url-modal') || e.target.closest('#about-modal') || e.target.closest('button')) return;
+            if (state.currentNum === 0 || state.lyricsVisible) return;
+            if (e.target.closest('#floating-audio-bar') || e.target.closest('#url-modal') || e.target.closest('#about-modal') || e.target.closest('#lyrics-content-box') || e.target.closest('button')) return;
             state.isDragging = true;
             state.dragStart = { x: e.clientX - state.panX, y: e.clientY - state.panY };
         });
@@ -1116,7 +1842,8 @@
         }
 
         elements.viewport.addEventListener('touchstart', (e) => {
-            if (e.target.closest('button') || e.target.closest('#floating-audio-bar') || e.target.closest('#url-modal') || e.target.closest('#about-modal')) return;
+            if (state.currentNum === 0 || state.lyricsVisible) return;
+            if (e.target.closest('button') || e.target.closest('#floating-audio-bar') || e.target.closest('#url-modal') || e.target.closest('#about-modal') || e.target.closest('#lyrics-content-box')) return;
             
             if (e.touches.length === 1) {
                 state.isDragging = true;
@@ -1204,6 +1931,7 @@
 
         // 點擊「播放音檔」按鈕：在右上角顯示精簡浮動播放條，不遮擋樂譜畫面
         elements.btnAudio.addEventListener('click', () => {
+            if (state.currentNum === 0) return;
             elements.audioBarNum.textContent = state.currentNum;
             const audioUrl = getAudioUrl(state.currentNum);
             if (audioUrl) {
@@ -1264,6 +1992,7 @@
         });
 
         elements.btnCustomUrl.addEventListener('click', () => {
+            if (state.currentNum === 0) return;
             elements.modalSongNum.textContent = `${state.currentNum} (頁 ${state.currentPageIndex + 1})`;
             const key = `${state.currentNum}_${state.currentPageIndex}`;
             elements.inputCustomUrl.value = state.customUrls[key] || state.customUrls[state.currentNum] || '';
@@ -1275,6 +2004,7 @@
         });
 
         elements.btnSaveUrl.addEventListener('click', () => {
+            if (state.currentNum === 0) return;
             const url = elements.inputCustomUrl.value.trim();
             const key = `${state.currentNum}_${state.currentPageIndex}`;
             if (url) {
@@ -1288,6 +2018,7 @@
         });
 
         elements.btnResetUrl.addEventListener('click', () => {
+            if (state.currentNum === 0) return;
             const key = `${state.currentNum}_${state.currentPageIndex}`;
             delete state.customUrls[key];
             delete state.customUrls[state.currentNum];
@@ -1315,9 +2046,11 @@
             } else if (e.key === 'ArrowRight') {
                 navigateSong(1);
             } else if (e.key === 'ArrowUp') {
-                switchPage(-1);
+                if (state.lyricsVisible) switchStanza(-1);
+                else switchPage(-1);
             } else if (e.key === 'ArrowDown') {
-                switchPage(1);
+                if (state.lyricsVisible) switchStanza(1);
+                else switchPage(1);
             } else if (e.key === '+' || e.key === '=') {
                 zoom(0.2);
             } else if (e.key === '-') {
@@ -1327,21 +2060,29 @@
             }
         });
 
-        function initFromHash() {
-            const hash = window.location.hash.replace('#', '');
-            const targetNum = parseInt(hash, 10);
-            if (!isNaN(targetNum)) {
-                const found = songsData.find(s => s.num === targetNum);
-                if (found) return targetNum;
-            }
-            return 311;
+        function parseHashTarget() {
+            const rawHash = window.location.hash.replace(/^#/, '').trim();
+            if (!rawHash) return 0;
+            const match = rawHash.match(/^(\d+)$/);
+            if (!match) return 0;
+            const targetNum = parseInt(match[1], 10);
+            if (targetNum === 0) return 0;
+            const found = songsData.find(s => s.num === targetNum);
+            return found ? targetNum : 0;
         }
 
+        window.addEventListener('hashchange', () => {
+            const targetNum = parseHashTarget();
+            if (targetNum !== state.currentNum) {
+                selectSong(targetNum, 0);
+            }
+        });
+
         applyTheme(state.theme);
+        applyLyricsFontSize(state.lyricsFontScale);
         renderSongList();
-        const initialNum = initFromHash();
+        const initialNum = parseHashTarget();
         selectSong(initialNum, 0);
     </script>
 </body>
 </html>
-
