@@ -249,14 +249,9 @@
             width: 0 !important;
         }
         
-        /* 3秒自動隱藏的浮動按鈕群組（文字歌詞模式下由 .lyrics-persistent 維持常駐顯示） */
+        /* 3秒自動隱藏的浮動元件群組（圖片與文字歌詞模式皆適用） */
         .auto-fade-btn {
             transition: opacity 0.4s ease, visibility 0.4s ease;
-        }
-        body.lyrics-mode .auto-fade-btn.lyrics-persistent.fade-out {
-            opacity: 1 !important;
-            visibility: visible !important;
-            pointer-events: auto !important;
         }
         .fade-out {
             opacity: 0 !important;
@@ -448,8 +443,8 @@
                     </button>
                 </div>
 
-                <!-- Floating Menu Button (圖片模式3秒自動隱藏；文字模式維持顯示) -->
-                <button id="floating-menu-btn" class="auto-fade-btn lyrics-persistent absolute top-4 left-4 z-30 bg-dark-card/90 hover:bg-brand-purple text-white px-3.5 py-2 rounded-xl backdrop-blur-md border border-dark-border shadow-2xl text-xs font-medium flex items-center space-x-2 transition-all">
+                <!-- Floating Menu Button (3秒自動隱藏) -->
+                <button id="floating-menu-btn" class="auto-fade-btn absolute top-4 left-4 z-30 bg-dark-card/90 hover:bg-brand-purple text-white px-3.5 py-2 rounded-xl backdrop-blur-md border border-dark-border shadow-2xl text-xs font-medium flex items-center space-x-2 transition-all">
                     <i class="fa-solid fa-bars"></i>
                     <span>選單</span>
                 </button>
@@ -462,23 +457,23 @@
                     <i class="fa-solid fa-chevron-right text-sm"></i>
                 </button>
 
-                <!-- Floating Stanza Navigation Buttons (文字歌詞多節時顯示，文字模式下維持顯示) -->
-                <button id="float-prev-stanza" class="auto-fade-btn lyrics-persistent fixed left-4 bottom-20 z-30 bg-black/75 hover:bg-brand-purple text-gray-100 hover:text-white px-3.5 py-2 rounded-xl backdrop-blur-md border border-dark-border shadow-2xl text-xs font-medium flex items-center space-x-1.5 transition-all hidden" title="上一節歌詞">
+                <!-- Floating Stanza Navigation Buttons (文字歌詞多節時顯示，3秒自動隱藏) -->
+                <button id="float-prev-stanza" class="auto-fade-btn fixed left-4 bottom-20 z-30 bg-black/75 hover:bg-brand-purple text-gray-100 hover:text-white px-3.5 py-2 rounded-xl backdrop-blur-md border border-dark-border shadow-2xl text-xs font-medium flex items-center space-x-1.5 transition-all hidden" title="上一節歌詞">
                     <i class="fa-solid fa-angles-left text-[10px]"></i>
                     <span>上一節</span>
                 </button>
-                <button id="float-next-stanza" class="auto-fade-btn lyrics-persistent fixed right-4 bottom-20 z-30 bg-black/75 hover:bg-brand-purple text-gray-100 hover:text-white px-3.5 py-2 rounded-xl backdrop-blur-md border border-dark-border shadow-2xl text-xs font-medium flex items-center space-x-1.5 transition-all hidden" title="下一節歌詞">
+                <button id="float-next-stanza" class="auto-fade-btn fixed right-4 bottom-20 z-30 bg-black/75 hover:bg-brand-purple text-gray-100 hover:text-white px-3.5 py-2 rounded-xl backdrop-blur-md border border-dark-border shadow-2xl text-xs font-medium flex items-center space-x-1.5 transition-all hidden" title="下一節歌詞">
                     <span>下一節</span>
                     <i class="fa-solid fa-angles-right text-[10px]"></i>
                 </button>
 
-                <!-- Floating Song Navigation Buttons (圖片模式3秒自動隱藏；文字模式維持顯示) -->
-                <button id="btn-prev" class="auto-fade-btn lyrics-persistent absolute left-4 bottom-6 z-30 bg-black/70 hover:bg-brand-purple text-gray-200 hover:text-white px-4 py-2.5 rounded-xl backdrop-blur-md border border-dark-border shadow-2xl text-xs font-medium flex items-center space-x-1.5 transition-all">
+                <!-- Floating Song Navigation Buttons (3秒自動隱藏) -->
+                <button id="btn-prev" class="auto-fade-btn absolute left-4 bottom-6 z-30 bg-black/70 hover:bg-brand-purple text-gray-200 hover:text-white px-4 py-2.5 rounded-xl backdrop-blur-md border border-dark-border shadow-2xl text-xs font-medium flex items-center space-x-1.5 transition-all">
                     <i class="fa-solid fa-chevron-left text-[10px]"></i>
                     <span>上一首</span>
                 </button>
 
-                <button id="btn-next" class="auto-fade-btn lyrics-persistent absolute right-4 bottom-6 z-30 bg-black/70 hover:bg-brand-purple text-gray-200 hover:text-white px-4 py-2.5 rounded-xl backdrop-blur-md border border-dark-border shadow-2xl text-xs font-medium flex items-center space-x-1.5 transition-all">
+                <button id="btn-next" class="auto-fade-btn absolute right-4 bottom-6 z-30 bg-black/70 hover:bg-brand-purple text-gray-200 hover:text-white px-4 py-2.5 rounded-xl backdrop-blur-md border border-dark-border shadow-2xl text-xs font-medium flex items-center space-x-1.5 transition-all">
                     <span>下一首</span>
                     <i class="fa-solid fa-chevron-right text-[10px]"></i>
                 </button>
@@ -530,13 +525,13 @@
 
                 <!-- 文字歌詞顯示面板（無標題列、顯示垂直居上） -->
                 <div id="lyrics-panel" class="hidden absolute inset-0 z-20 flex items-start justify-center p-4 sm:p-8 pb-28 pointer-events-none">
-                    <div id="lyrics-content-box" class="pointer-events-auto w-full max-w-2xl max-h-[72vh] overflow-y-auto rounded-2xl border shadow-2xl backdrop-blur-md p-5 sm:p-7 transition-colors duration-300">
+                    <div id="lyrics-content-box" class="pointer-events-auto w-full max-w-2xl max-h-[72vh] overflow-y-auto rounded-2xl border shadow-2xl backdrop-blur-md p-5 sm:p-7 transition-colors duration-300 cursor-pointer">
                         <div id="lyrics-text" class="whitespace-pre-line leading-relaxed tracking-wide" style="font-size: 16px;"></div>
                     </div>
                 </div>
 
-                <!-- 文字歌詞視窗下方中央浮動控制列（第1/2節在放大縮小按鈕上方，維持顯示） -->
-                <div id="lyrics-bottom-bar" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-30 flex flex-col items-center gap-1.5 px-4 py-2 rounded-2xl border shadow-2xl backdrop-blur-md transition-colors duration-300">
+                <!-- 文字歌詞視窗下方中央浮動控制列（第1/2節在放大縮小按鈕上方，3秒自動隱藏） -->
+                <div id="lyrics-bottom-bar" class="auto-fade-btn hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-30 flex-col items-center gap-1.5 px-4 py-2 rounded-2xl border shadow-2xl backdrop-blur-md transition-colors duration-300">
                     <div id="lyrics-stanza-indicator" class="text-xs font-mono font-semibold text-brand-purple"></div>
                     <div class="flex items-center space-x-1.5 text-xs">
                         <button id="btn-lyrics-panel-dec" class="px-2.5 py-1 rounded-lg border border-current/20 hover:bg-brand-purple hover:text-white font-bold transition" title="縮小字級">A-</button>
@@ -573,7 +568,7 @@
                             <i class="fa-solid fa-xmark text-base"></i>
                         </button>
                         <div class="w-16 h-16 rounded-2xl overflow-hidden shadow-lg mt-2 bg-dark-bg flex items-center justify-center border border-dark-border">
-                            <img src="./TJCLogo.png" alt="TJC Logo" draggable="false" class="w-full h-full object-contain">
+                            <img src="./TJC_Logo.png" alt="TJC Logo" draggable="false" class="w-full h-full object-contain">
                         </div>
                         <div>
                             <h3 class="text-base font-bold text-white tracking-wide">真耶穌教會讚美詩 v1.0.0</h3>
@@ -652,10 +647,10 @@
         const songsData = [
             { num: 311, title: "HEMEKEN KOPI KANSIA TO Wama", driveId: "1zARVtT_2Ga6P-qfZgZ_PxCtiEyJ6RShM",
                 lyrics: [
-                        "Hemmek ken nita ko Wama ci Yis\nhem mek ken nita ko Wama\nhemmekken nita  ko Wama ci Yis\nhemmek ken nita ko Wama.\nHalyloya Halyloya\nhemmekken nita ko Wama\nHalyloya Halyloya\nhemmekken nita ko Wama",
+                        "Hemmekken nita ko Wama ci Yis\nhemmekken nita ko Wama\nhemmekken nita  ko Wama ci Yis\nhemmekken nita ko Wama.\nHalyloya Halyloya\nhemmekken nita ko Wama\nHalyloya Halyloya\nhemmekken nita ko Wama",
                         "‘Olic cen nita ko Wama ci Yis\n‘olic cen nita ko Wama\n‘oliccen nita  ko Wama ci Yis\n‘oliccen nita ko Wama\nHalyloya Halyloya\n‘oliccen nita ko Wama\nHalyloya Halyloya\n‘oliccen nita ko Wama",
                         "Toolen nita ko Wama ci Yis\ntoolen nita ko Wama\ntoolen nita  ko Wama ci Yis\ntoolen nita ko Wama\nHalyloya Halyloya\ntoolen nita ko Wama\nHalyloya Halyloya\ntoolen nita ko Wama", 
-                        "Kansiaen nita ko Wama ci Yis\nkansiaen nita ko Wama\nkansiaen nita  ko Wama ci Yis\nkansiaen nita ko Wama\nHalyloya Halyloya\nkansiaen nita ko Wama\nHalyloya Halyloya\nkansiaen nita ko Wama",
+                        "Kansiyaen nita ko Wama ci Yis\nKansiyaen nita ko Wama\nKansiyaen nita  ko Wama ci Yis\nKansiyaen nita ko Wama\nHalyloya Halyloya\nKansiyaen nita ko Wama\nHalyloya Halyloya\nKansiyaen nita ko Wama",
                     ]
             },
             { num: 312, title: "CI Yis KO TI 'ELEN", driveId: "1gphw1vnAsCDWrlkUigbAXMHMQS1n4Kcx", 
@@ -673,30 +668,46 @@
             },
             { num: 314, title: "MI LISO'AY KO SALIKAKA", driveId: "1q9eehYxCCcn2BSq1FJv0aXsRYlvD4aXv", 
                 lyrics: [
-                ]
+                        "Tayniay ko salikaka miliso’ titanan\no mamifana’ to lalan no salo‘afag no mita\nitini i sysyo hatatoolen no mita\nsogila’ en ko pitengir\nonini ko nga‘ayay awaay katalawwan to kararomman",
+                        "Tayniay ko salikaka miliso’ titanan\no papananom to so wal no Wama ci Yis\ntitanan itini i sysyo hadadodoen no mita\ncekadaw ta ko faloco’\nkafana’ a mitengil hoeca ka rawraw ka ira ni Yis",
+                        "Tayniay ko salikaka miliso’ titanan\no papatarag patanektek to sigko no mita\nsida‘it ni Yis pa‘icel no salikaka\nkalamkamen a mimeli\ntadangcaay faloco sawaden kalo‘anof homapa‘orip",                
+                    ]
              },
             { num: 315, title: "HEMEKEN TA CI Yis", driveId: "1nX9kdefjCr7HUkzM6RSnRlCjVQwRnjp-", 
                 lyrics: [
+                        "hemmekken ta ci Yis  hemmekken ta ci Yis\npalecaden ko ngiha a mi’olic ci Yisan\nma’orippay so’linnay kawas\nona parengngawway to maamaan a kawas",
+                        "hemmekken ta ci Yis  hemmekken ta ci Yis\nci todongay ci wawa titanan o tamedaw\nmisanga’ay tireng ni Atam\nola rengngawwanta a wama cingra a kawas",
+                        "kansiyaen ta ci Yis kansiyaen ta ci Yis\nci rocekay pa’orip laroma’ no karayan\ntatapangngan no salo’afag\noni painiay to saka’orip a kawas",
                 ]
              },
             { num: 316, title: "MA FANA' CI Yis TO LALOM NO MISO", driveId: "1lQPM-Mb0XVSGcRxqwBuCvDdpOISHbvO_", 
                 lyrics: [
+                        "Wama i kakalayan dipoten ho kami to romi’ami’ad\no kami malalommay a tamdaw isekal\nkiso wama Yis ko mihinommay to lalom no niyam\nwama ci yi-s ko mafana’ay to losa’ no tamdaw\ntayni takowanan sifinen nako kolosa’ no namo\nsanay ci i Yis titaanan",
                 ]
              },
             { num: 317, title: "'ALETEGAY A RARAW", driveId: "150lbT26UAiVa8k9Q06RUGnCVXE-ZxOp5", 
                 lyrics: [
+                        "Matedal ko raraw no mako nanitila faloco’ a raraw\nyaremes sapisepol ni Yis tadamaanay raraw no mako\nyararaw no mako masepol ni Yis\nlipahak faloco’ matedal malawawa ni Yis anini",
                 ]
              },
             { num: 318, title: "ANINI MI TOOL TO Wama", driveId: "1QorVq4bKbIzjv3L6PO6KzT4ISL3sEi-M", 
                 lyrics: [
+                        "Salikakaaw a mapolong mitool to ci i Yisan\nano cakapihakelong malicay ni Yis\nanini mitool to wama ci Yisan\nanini mitool kita ci Yisan",
+                        "Ini ko so’elinnay lalan haka‘orip pan no mi ta\nano caka pi hakelong falahhen ni Yis\nanini mitool to wama ci Yisan\nanini mitool kita ci Yisan",
+                        "Ano ma‘orip ho anini kalikien mihakelong\nano maliyag faloco’ ila ko patay\nanini mitool to wama ci Yisan\nanini mitool kita ci Yisan"
                 ]
              },
             { num: 319, title: "MI COMPIAY KO Wama KAKI TILAAN", driveId: "16WKsYBQNPcx2Y4-YszHM92VGrPqWXS1D", 
                 lyrics: [
+                        "Aka lalom ko faloco’ aka lalom ko faloco’\npakaso’elinen ko kawas pakaso’elinnen\ni roma’ ni i Yis adihayay ko haroma’\nano awaayto wa sowalen kamo\nwata ila kako micompi hakitilaan namo\nwata ila kako micompi hakitilaan namo\nwa ila kako miala wamiala tamowanan\nano icowa kako waitila kamo",
                 ]
              },
             { num: 320, title: "HALYLOYA 'OLICEN KO Wama", driveId: "16iysXKW2hZNIagZAq3B2KP31TOmoVa6R", 
                 lyrics: [
+                        "Halyloya Halyloya Halyloya\nHalyloya Halyloya\nhemmekkenta ci i Yis\nhemmekkenta ci i Yis\nHalyloya Halyloya Ameng",
+                        "Halyloya Halyloya Halyloya\nHalyloya Halyloya\nolahhenta ci i Yis\nolahhenta ci i Yis\nHalyloya Halyloya Ameng",
+                        "Halyloya Halyloya Halyloya\nHalyloya Halyloya\n‘oliccenta ci i Yis\n‘oliccenta ci i Yis\nHalyloya Halyloya Ameng",
+                        "Halyloya Halyloya Halyloya\nHalyloya Halyloya\nkansiyaenta ci i Yis\nkansiyaenta ci i Yis\nHalyloya Halyloya Ameng",
                 ]
              },
             { num: 321, title: "AKA PI SOLIKOL AMI NEGNEG", driveId: "1kNkBEeuUCLgJ7iMIiq7rkZYAL4XzAN_z", 
@@ -1314,7 +1325,7 @@
             }
 
             if (state.lyricsVisible && songHasLyrics) {
-                // 文字歌詞模式：隱藏圖片、維持浮動按鈕顯示、下方中央顯示節數與字級
+                // 文字歌詞模式：隱藏圖片、下方中央顯示節數與字級、浮動按鈕 3 秒自動隱藏
                 elements.appBody.classList.add('lyrics-mode');
                 elements.imgContainer.classList.add('hidden');
                 elements.loadingSpinner.classList.add('hidden');
@@ -1325,14 +1336,6 @@
                 elements.zoomToolbarGroup.classList.add('hidden');
                 elements.floatPrevPage.classList.add('hidden');
                 elements.floatNextPage.classList.add('hidden');
-
-                document.querySelectorAll('.auto-fade-btn.lyrics-persistent').forEach(btn => {
-                    btn.classList.remove('fade-out');
-                });
-                if (autoHideTimer) {
-                    clearTimeout(autoHideTimer);
-                    autoHideTimer = null;
-                }
 
                 elements.lyricsModeIcon.className = 'fa-solid fa-image text-xs';
                 elements.lyricsModeLabel.textContent = '樂譜';
@@ -1374,6 +1377,7 @@
             if (visible && !hasSongLyrics(song)) {
                 state.lyricsVisible = false;
                 syncDisplayMode(song);
+                showFloatingUIAndResetTimer();
                 return;
             }
             state.lyricsVisible = visible;
@@ -1381,9 +1385,7 @@
                 state.currentStanzaIndex = 0;
             }
             syncDisplayMode(song);
-            if (!state.lyricsVisible) {
-                showFloatingUIAndResetTimer();
-            }
+            showFloatingUIAndResetTimer();
         }
 
         function switchStanza(delta) {
@@ -1395,6 +1397,7 @@
             if (nextIndex >= 0 && nextIndex < stanzas.length) {
                 state.currentStanzaIndex = nextIndex;
                 renderLyricsForSong(song);
+                showFloatingUIAndResetTimer();
             }
         }
 
@@ -1416,10 +1419,12 @@
         elements.btnLyricsPanelDec.addEventListener('click', (e) => {
             e.stopPropagation();
             adjustLyricsFont(-0.1);
+            showFloatingUIAndResetTimer();
         });
         elements.btnLyricsPanelInc.addEventListener('click', (e) => {
             e.stopPropagation();
             adjustLyricsFont(0.1);
+            showFloatingUIAndResetTimer();
         });
 
         function getSongDriveIds(song) {
@@ -1648,9 +1653,7 @@
 
             resetZoom();
             renderSongList();
-            if (!state.lyricsVisible) {
-                showFloatingUIAndResetTimer();
-            }
+            showFloatingUIAndResetTimer();
         }
 
         function toggleFavorite(num) {
@@ -1757,10 +1760,8 @@
             });
 
             if (autoHideTimer) clearTimeout(autoHideTimer);
-            if (state.lyricsVisible) return;
 
             autoHideTimer = setTimeout(() => {
-                if (state.lyricsVisible) return;
                 document.querySelectorAll('.auto-fade-btn').forEach(btn => {
                     btn.classList.add('fade-out');
                 });
@@ -1778,34 +1779,7 @@
             elements.appBody.classList.remove('hide-top-and-sidebar');
         }
 
-        elements.btnEnterFirstSong.addEventListener('click', (e) => {
-            e.stopPropagation();
-            selectSong(311, 0);
-        });
-
-        elements.floatingMenuBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            if (!state.lyricsVisible) {
-                showFloatingUIAndResetTimer();
-            }
-            if (state.topAndSidebarHidden) {
-                showTopAndSidebarAction();
-            }
-            openSidebar();
-        });
-
-        elements.viewport.addEventListener('click', (e) => {
-            if (e.target.closest('#floating-audio-bar') || e.target.closest('#url-modal') || e.target.closest('#about-modal') || e.target.closest('#lyrics-content-box') || e.target.closest('#lyrics-bottom-bar') || e.target.closest('#copyright-card') || e.target.closest('button')) return;
-            
-            if (state.lyricsVisible) {
-                if (state.topAndSidebarHidden) {
-                    showTopAndSidebarAction();
-                } else {
-                    hideTopAndSidebarAction();
-                }
-                return;
-            }
-
+        function handleContentTap() {
             if (state.floatingHidden) {
                 showFloatingUIAndResetTimer();
             } else {
@@ -1815,6 +1789,30 @@
                     hideTopAndSidebarAction();
                 }
             }
+        }
+
+        elements.btnEnterFirstSong.addEventListener('click', (e) => {
+            e.stopPropagation();
+            selectSong(311, 0);
+        });
+
+        elements.floatingMenuBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            showFloatingUIAndResetTimer();
+            if (state.topAndSidebarHidden) {
+                showTopAndSidebarAction();
+            }
+            openSidebar();
+        });
+
+        elements.lyricsContentBox.addEventListener('click', (e) => {
+            e.stopPropagation();
+            handleContentTap();
+        });
+
+        elements.viewport.addEventListener('click', (e) => {
+            if (e.target.closest('#floating-audio-bar') || e.target.closest('#url-modal') || e.target.closest('#about-modal') || e.target.closest('#copyright-card') || e.target.closest('button')) return;
+            handleContentTap();
         });
 
         elements.viewport.addEventListener('mousedown', (e) => {
