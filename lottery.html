@@ -3,7 +3,6 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&display=swap">
 <style>
-/* Modify by Ahookliu @ 2026/12/15 劉家樂透摸彩 */
 /* 版面:標題與資訊列 → 獎金與規則設定 → 控制列 → 橫向可捲動的籤圖 → 結果列 → 名字與籤號設定 */
 :root{
   --bg:#ffffff; --surface:#ffffff; --ink:#2b1720; --muted:#6a5560; --line:#e3d8de;
@@ -34,7 +33,7 @@ h1{margin:0;font:900 clamp(30px,5vw,44px)/1.15 var(--serif);letter-spacing:.06em
   display:flex;flex-wrap:wrap;gap:12px 14px;align-items:flex-end;
   padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:#fcf9fa;
 }
-.field{display:grid;gap:4px;min-width:110px;flex:1 1 115px}
+.field{display:grid;gap:4px;min-width:105px;flex:1 1 110px}
 .field label{font-size:13px;font-weight:700;color:var(--muted)}
 .field input{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:0;width:100%;font-variant-numeric:tabular-nums}
 .config-err{width:100%;margin:0;color:#b41932;font-weight:700;font-size:14px;display:none}
@@ -51,7 +50,7 @@ button.primary{background:var(--accent);color:var(--on-accent);border-color:var(
 .scroll{overflow-x:auto;padding:12px}
 .hint{display:none;margin:0;padding:8px 14px 0;color:var(--muted);font-size:13px}
 @media (max-width:820px){.hint{display:block}}
-svg{display:block;width:100%;min-width:780px;height:auto}
+svg{display:block;width:100%;height:auto}
 svg text{font-family:var(--sans)}
 .rail{stroke:var(--rail);stroke-width:3;stroke-linecap:round}
 .rung{stroke:var(--rung);stroke-width:4;stroke-linecap:round}
@@ -129,7 +128,6 @@ input[type="text"],input[type="number"]{font:inherit;color:var(--ink);background
   transform:translate(-50%,-50%) scale(.16);
 }
 .fly-who{font-size:16px;font-weight:700;color:var(--muted);margin-bottom:4px}
-.fly-tag{font:700 15px var(--serif);color:var(--gold-ink);letter-spacing:.08em}
 .fly-amt{font:900 clamp(38px,7vw,64px)/1.1 var(--serif);color:var(--accent);font-variant-numeric:tabular-nums}
 .fly-prize.big .fly-amt{color:var(--gold-ink)}
 </style>
@@ -145,6 +143,10 @@ input[type="text"],input[type="number"]{font:inherit;color:var(--ink);background
 
   <section class="config-bar" aria-label="獎金與轉彎設定">
     <div class="field">
+      <label for="inCols">路徑數量</label>
+      <input type="number" id="inCols" min="2" max="40" step="1" value="16" inputmode="numeric">
+    </div>
+    <div class="field">
       <label for="inTotal">總獎金</label>
       <input type="number" id="inTotal" min="100" step="100" value="10000" inputmode="numeric">
     </div>
@@ -154,7 +156,7 @@ input[type="text"],input[type="number"]{font:inherit;color:var(--ink);background
     </div>
     <div class="field">
       <label for="inBigCount">最大獎數量</label>
-      <input type="number" id="inBigCount" min="1" max="16" step="1" value="2" inputmode="numeric">
+      <input type="number" id="inBigCount" min="1" max="40" step="1" value="2" inputmode="numeric">
     </div>
     <div class="field">
       <label for="inMin">最小獎</label>
@@ -179,7 +181,7 @@ input[type="text"],input[type="number"]{font:inherit;color:var(--ink);background
   <section class="board" aria-label="摸彩圖">
     <p class="hint">圖較寬,可左右滑動。</p>
     <canvas id="fx" aria-hidden="true"></canvas>
-    <div class="scroll"><svg id="svg" viewBox="0 0 980 560" role="img" aria-label="16 位參加者與 16 個獎項的摸彩圖"></svg></div>
+    <div class="scroll"><svg id="svg" viewBox="0 0 980 560" role="img" aria-label="摸彩圖"></svg></div>
   </section>
 
   <p class="status" id="status" aria-live="polite"></p>
@@ -200,19 +202,27 @@ input[type="text"],input[type="number"]{font:inherit;color:var(--ink);background
 <script>
 (function(){
 /* LOGIC-START */
-const COLS=16,ROWS=12;
+const ROWS=12,MIN_COLS=2,MAX_COLS=40;
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 function shuffle(arr,rnd){for(let i=arr.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));const tmp=arr[i];arr[i]=arr[j];arr[j]=tmp;}return arr;}
 
-function validateConfig(total,big,bigCount,minP,maxTurn){
-  if(!Number.isFinite(total)||!Number.isFinite(big)||!Number.isFinite(bigCount)||!Number.isFinite(minP)||!Number.isFinite(maxTurn)){
-    return '請完整輸入總獎金、最大獎、最大獎數量、最小獎與最多轉彎次數。';
+function defaultLabel(idx){
+  if(idx<26)return String.fromCharCode(65+idx);
+  return String.fromCharCode(65+Math.floor(idx/26)-1)+String.fromCharCode(65+(idx%26));
+}
+
+function validateConfig(cols,total,big,bigCount,minP,maxTurn){
+  if(!Number.isFinite(cols)||!Number.isFinite(total)||!Number.isFinite(big)||!Number.isFinite(bigCount)||!Number.isFinite(minP)||!Number.isFinite(maxTurn)){
+    return '請完整輸入路徑數量、總獎金、最大獎、最大獎數量、最小獎與最多轉彎次數。';
+  }
+  if(!Number.isInteger(cols)||cols<MIN_COLS||cols>MAX_COLS){
+    return '路徑數量請輸入 '+MIN_COLS+' 到 '+MAX_COLS+' 之間的整數。';
   }
   if(total<=0||big<=0||minP<=0){
     return '總獎金、最大獎與最小獎必須大於 0，請重新輸入。';
   }
-  if(!Number.isInteger(bigCount)||bigCount<1||bigCount>COLS){
-    return '最大獎數量請輸入 1 到 '+COLS+' 之間的整數。';
+  if(!Number.isInteger(bigCount)||bigCount<1||bigCount>cols){
+    return '最大獎數量請輸入 1 到 '+cols+'（目前路徑數量）之間的整數。';
   }
   if(maxTurn<0||maxTurn>ROWS){
     return '最多轉彎次數請輸入 0 到 '+ROWS+' 之間的整數。';
@@ -220,24 +230,24 @@ function validateConfig(total,big,bigCount,minP,maxTurn){
   if(big<minP){
     return '最大獎不可小於最小獎，請重新輸入總獎金、最大獎、最小獎。';
   }
-  const otherCount=COLS-bigCount;
+  const otherCount=cols-bigCount;
   const rem=total-big*bigCount;
   if(rem<otherCount*minP){
-    return '總獎金扣除 '+bigCount+' 個最大獎後（剩餘 '+rem.toLocaleString('en-US')+'），不足以讓其餘 '+otherCount+' 條路徑都至少填入最小獎（需 '+ (otherCount*minP).toLocaleString('en-US') +'），請重新輸入總獎金、最大獎、最小獎！';
+    return '總獎金扣除 '+bigCount+' 個最大獎後（剩餘 '+rem.toLocaleString('en-US')+'），不足以讓其餘 '+otherCount+' 條路徑都至少填入最小獎（需 '+ (otherCount*minP).toLocaleString('en-US') +'），請重新輸入路徑數量、總獎金、最大獎、最小獎！';
   }
   if(rem>otherCount*big){
-    return '總獎金扣除 '+bigCount+' 個最大獎後（剩餘 '+rem.toLocaleString('en-US')+'），超過其餘 '+otherCount+' 條路徑皆為最大獎的上限（'+ (otherCount*big).toLocaleString('en-US') +'），請重新輸入總獎金、最大獎、最小獎！';
+    return '總獎金扣除 '+bigCount+' 個最大獎後（剩餘 '+rem.toLocaleString('en-US')+'），超過其餘 '+otherCount+' 條路徑皆為最大獎的上限（'+ (otherCount*big).toLocaleString('en-US') +'），請重新輸入路徑數量、總獎金、最大獎、最小獎！';
   }
   return '';
 }
 
-function generatePrizes(seed,total,big,bigCount,minP){
+function generatePrizes(seed,cols,total,big,bigCount,minP){
   const rnd=mulberry32((seed^0x9E3779B9)>>>0);
-  const indices=Array.from({length:COLS},(_,i)=>i);
+  const indices=Array.from({length:cols},(_,i)=>i);
   shuffle(indices,rnd);
   const bigIndices=new Set(indices.slice(0,bigCount));
 
-  const otherCount=COLS-bigCount;
+  const otherCount=cols-bigCount;
   const rem=total-big*bigCount;
   const step=(total%100===0&&big%100===0&&minP%100===0)?100:1;
   const minUnits=Math.round(minP/step);
@@ -269,36 +279,36 @@ function generatePrizes(seed,total,big,bigCount,minP){
 
   const prizes=[];
   let uPtr=0;
-  for(let i=0;i<COLS;i++){
+  for(let i=0;i<cols;i++){
     if(bigIndices.has(i))prizes.push(big);
     else prizes.push(units[uPtr++]*step);
   }
   return{bigIndices:bigIndices,prizes:prizes};
 }
 
-function trace(g,start){
+function trace(g,cols,start){
   let pos=start,turns=0;const steps=[];
   for(let r=0;r<ROWS;r++){
-    if(pos<COLS-1&&g[r][pos]){steps.push({r:r,from:pos,to:pos+1});pos++;turns++;}
+    if(pos<cols-1&&g[r][pos]){steps.push({r:r,from:pos,to:pos+1});pos++;turns++;}
     else if(pos>0&&g[r][pos-1]){steps.push({r:r,from:pos,to:pos-1});pos--;turns++;}
   }
   return{end:pos,turns:turns,steps:steps};
 }
 
-function generate(seed,maxTurn){
+function generate(seed,cols,maxTurn){
   const rnd=mulberry32(seed);
-  if(maxTurn===0){
-    return Array.from({length:ROWS},()=>Array(COLS-1).fill(false));
+  if(maxTurn===0||cols<2){
+    return Array.from({length:ROWS},()=>Array(Math.max(0,cols-1)).fill(false));
   }
   let fallback=null;
-  const desired=Math.min(24,Math.max(6,Math.round(COLS*maxTurn*0.42)));
+  const desired=Math.min(Math.floor(ROWS*(cols-1)/2),Math.max(cols-1,Math.round(cols*maxTurn*0.42)));
   for(let attempt=0;attempt<3000;attempt++){
-    const g=Array.from({length:ROWS},()=>Array(COLS-1).fill(false));
-    const free=(r,c)=>!g[r][c]&&!(c>0&&g[r][c-1])&&!(c<COLS-2&&g[r][c+1]);
-    const within=()=>{for(let s=0;s<COLS;s++){if(trace(g,s).turns>maxTurn)return false;}return true;};
+    const g=Array.from({length:ROWS},()=>Array(cols-1).fill(false));
+    const free=(r,c)=>!g[r][c]&&!(c>0&&g[r][c-1])&&!(c<cols-2&&g[r][c+1]);
+    const within=()=>{for(let s=0;s<cols;s++){if(trace(g,cols,s).turns>maxTurn)return false;}return true;};
     const target=Math.max(1,desired+Math.floor(rnd()*4)-1);
     const cells=[];
-    for(let r=0;r<ROWS;r++)for(let c=0;c<COLS-1;c++)cells.push([r,c]);
+    for(let r=0;r<ROWS;r++)for(let c=0;c<cols-1;c++)cells.push([r,c]);
     shuffle(cells,rnd);
     let n=0;
     for(const cell of cells){
@@ -310,11 +320,12 @@ function generate(seed,maxTurn){
     }
     if(n<Math.max(1,target-2))continue;
     let straight=0;
-    for(let s=0;s<COLS;s++)if(trace(g,s).turns===0)straight++;
-    if(straight>=1&&straight<=4)return g;
+    for(let s=0;s<cols;s++)if(trace(g,cols,s).turns===0)straight++;
+    const maxStraight=Math.max(1,Math.round(cols*0.25));
+    if(straight<=maxStraight)return g;
     if(!fallback)fallback=g;
   }
-  return fallback||Array.from({length:ROWS},()=>Array(COLS-1).fill(false));
+  return fallback||Array.from({length:ROWS},()=>Array(cols-1).fill(false));
 }
 /* LOGIC-END */
 
@@ -326,6 +337,7 @@ const chipsEl=document.getElementById('chips');
 const statusEl=document.getElementById('status');
 const subTextEl=document.getElementById('subText');
 const seedInput=document.getElementById('seed');
+const inCols=document.getElementById('inCols');
 const inTotal=document.getElementById('inTotal');
 const inBig=document.getElementById('inBig');
 const inBigCount=document.getElementById('inBigCount');
@@ -333,23 +345,27 @@ const inMin=document.getElementById('inMin');
 const inTurns=document.getElementById('inTurns');
 const configErr=document.getElementById('configErr');
 
-const defaultNames='ABCDEFGHIJKLMNOP'.split('');
 const state={
   seed:1016,
+  cols:16,
   total:10000,
   big:1000,
   bigCount:2,
   minP:200,
   maxTurn:10,
-  g:null,tr:[],inv:[],prizes:[],bigIndices:new Set([COLS-1]),
+  g:null,tr:[],inv:[],prizes:[],bigIndices:new Set(),
   done:new Set(),revealed:new Set(),cur:null,
   hidePrizes:true,hideRungs:false,
-  names:defaultNames.slice()
+  names:Array.from({length:MAX_COLS},(_,i)=>defaultLabel(i))
 };
 document.getElementById('hidePrizes').checked=state.hidePrizes;
 
 const anims={};
 let topG,bottomG,pathsG,runnersG;
+
+function svgWidth(){
+  return Math.max(320,X0*2+(state.cols-1)*DX);
+}
 
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const hue=i=>Math.round((i*137.508)%360);
@@ -368,7 +384,7 @@ function fmtMoney(n){
   return w+'萬';
 }
 const prizeName=i=>fmtMoney(state.prizes[i]);
-const nm=s=>state.names[s]||defaultNames[s];
+const nm=s=>state.names[s]||defaultLabel(s);
 
 function gift(cx,top,size,body,ribbon,q){
   const s=size/40;
@@ -399,9 +415,13 @@ function pathD(s,t){
 }
 
 function build(){
+  const w=svgWidth();
+  svg.setAttribute('viewBox','0 0 '+w+' 560');
+  svg.style.minWidth=Math.min(w,780)+'px';
+  svg.setAttribute('aria-label',state.cols+' 位參加者與 '+state.cols+' 個獎項的摸彩圖');
   let rails='',rungs='';
-  for(let c=0;c<COLS;c++)rails+='<line class="rail" x1="'+x(c)+'" y1="'+Y_TOP+'" x2="'+x(c)+'" y2="'+Y_BOT+'"/>';
-  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS-1;c++)if(state.g[r][c])rungs+='<line class="rung" x1="'+x(c)+'" y1="'+ry(r)+'" x2="'+x(c+1)+'" y2="'+ry(r)+'"/>';
+  for(let c=0;c<state.cols;c++)rails+='<line class="rail" x1="'+x(c)+'" y1="'+Y_TOP+'" x2="'+x(c)+'" y2="'+Y_BOT+'"/>';
+  for(let r=0;r<ROWS;r++)for(let c=0;c<state.cols-1;c++)if(state.g[r][c])rungs+='<line class="rung" x1="'+x(c)+'" y1="'+ry(r)+'" x2="'+x(c+1)+'" y2="'+ry(r)+'"/>';
   svg.innerHTML='<g id="rails">'+rails+'</g><g id="rungs">'+rungs+'</g><g id="paths"></g><g id="runners"></g><g id="top"></g><g id="bottom"></g>';
   topG=svg.querySelector('#top');
   bottomG=svg.querySelector('#bottom');
@@ -411,7 +431,7 @@ function build(){
 
 function renderTop(){
   let h='';
-  for(let s=0;s<COLS;s++){
+  for(let s=0;s<state.cols;s++){
     const n=nm(s),fs=n.length<=1?19:(n.length===2?16:13);
     h+='<g class="badge'+(state.revealed.has(s)?' on':'')+'" data-start="'+s+'" tabindex="0" role="button" aria-label="'+esc(n)+',點一下看結果" style="--h:'+hue(s)+'">'+
       '<circle class="ring" cx="'+x(s)+'" cy="42" r="22"/>'+
@@ -424,7 +444,7 @@ function renderBottom(){
   const doneEnds=new Set();
   state.done.forEach(s=>doneEnds.add(state.tr[s].end));
   let h='';
-  for(let i=0;i<COLS;i++){
+  for(let i=0;i<state.cols;i++){
     const big=state.bigIndices.has(i);
     const covered=state.hidePrizes&&!doneEnds.has(i);
     const cx=x(i);
@@ -456,7 +476,7 @@ function renderBottom(){
 
 function renderChips(){
   let h='';
-  for(let s=0;s<COLS;s++){
+  for(let s=0;s<state.cols;s++){
     const d=state.done.has(s),e=state.tr[s].end;
     const cls=(d?'done':'')+(d&&state.bigIndices.has(e)?' top':'');
     h+='<li'+(cls?' class="'+cls.trim()+'"':'')+' style="--h:'+hue(s)+'"><span class="dot"></span><span class="cn">'+esc(nm(s))+'</span><span class="res">'+(d?prizeName(e):'？')+'</span></li>';
@@ -468,7 +488,7 @@ function renderStatus(){
   const s=state.cur;
   statusEl.className='status';
   if(s===null){
-    statusEl.textContent=state.done.size?('已揭曉 '+state.done.size+' / '+COLS+' 位'):'點上方任一個名字,看看會走到哪個獎金。';
+    statusEl.textContent=state.done.size?('已揭曉 '+state.done.size+' / '+state.cols+' 位'):'點上方任一個名字,看看會走到哪個獎金。';
     return;
   }
   const endIdx=state.tr[s].end;
@@ -483,12 +503,23 @@ function renderFacts(){
   const turns=state.tr.map(t=>t.turns);
   subTextEl.textContent='點上方的名字,沿著線走到底,看抽到多少獎金。每條路線最多轉彎 '+state.maxTurn+' 次。';
   document.getElementById('facts').innerHTML=
+    '<span>路徑 <b>'+state.cols+'</b> 條</span>'+
     '<span>總獎金 <b>'+fmtMoney(state.total)+'</b></span>'+
     '<span>最大獎 <b>'+fmtMoney(state.big)+'</b> × <b>'+state.bigCount+'</b></span>'+
     '<span>最小獎 <b>'+fmtMoney(state.minP)+'</b></span>'+
     '<span>橫線 <b>'+rungs+'</b> 條</span>'+
     '<span>最多轉彎 <b>'+Math.max.apply(null,turns)+'</b> 次</span>'+
     '<span>籤號 <b>'+state.seed+'</b></span>';
+}
+
+function renderNameGrid(){
+  const grid=document.getElementById('nameGrid');
+  let h='';
+  for(let i=0;i<state.cols;i++){
+    const val=state.names[i]||defaultLabel(i);
+    h+='<input type="text" id="name'+i+'" maxlength="3" value="'+esc(val)+'" aria-label="第 '+(i+1)+' 位的名字" autocomplete="off">';
+  }
+  grid.innerHTML=h;
 }
 
 function markCurrent(){
@@ -519,7 +550,7 @@ function showCenterPrize(s,endIdx){
 
   flyT1=setTimeout(()=>{
     const sr=svg.getBoundingClientRect();
-    const k=sr.width/980;
+    const k=sr.width/svgWidth();
     const tx=sr.left+x(endIdx)*k;
     const ty=sr.top+500*k;
     el.style.left=tx+'px';
@@ -639,7 +670,7 @@ function reveal(s,opts){
 
 function revealAll(){
   state.cur=null;
-  for(let s=0;s<COLS;s++)reveal(s,{keepCur:true,delay:s*0.14,noPopup:true});
+  for(let s=0;s<state.cols;s++)reveal(s,{keepCur:true,delay:s*0.14,noPopup:true});
 }
 
 function clearAll(){
@@ -657,27 +688,30 @@ function newLadder(seed){
   if(activeFly){activeFly.remove();activeFly=null;}
   clearTimeout(flyT1);clearTimeout(flyT2);
   state.seed=seed;
-  state.g=generate(seed,state.maxTurn);
-  const prizeData=generatePrizes(seed,state.total,state.big,state.bigCount,state.minP);
+  state.g=generate(seed,state.cols,state.maxTurn);
+  const prizeData=generatePrizes(seed,state.cols,state.total,state.big,state.bigCount,state.minP);
   state.prizes=prizeData.prizes;
   state.bigIndices=prizeData.bigIndices;
   state.tr=[];state.inv=[];
-  for(let s=0;s<COLS;s++){const t=trace(state.g,s);state.tr.push(t);state.inv[t.end]=s;}
+  for(let s=0;s<state.cols;s++){const t=trace(state.g,state.cols,s);state.tr.push(t);state.inv[t.end]=s;}
   state.done.clear();state.revealed.clear();state.cur=null;
   seedInput.value=seed;
+  inBigCount.max=String(state.cols);
   build();
   svg.classList.toggle('no-rungs',state.hideRungs);
+  renderNameGrid();
   renderAll();
   renderFacts();
 }
 
 function applyConfigAndGenerate(newSeed){
+  const cols=parseInt(inCols.value,10);
   const total=parseInt(inTotal.value,10);
   const big=parseInt(inBig.value,10);
   const bigCount=parseInt(inBigCount.value,10);
   const minP=parseInt(inMin.value,10);
   const maxTurn=parseInt(inTurns.value,10);
-  const err=validateConfig(total,big,bigCount,minP,maxTurn);
+  const err=validateConfig(cols,total,big,bigCount,minP,maxTurn);
   if(err){
     configErr.textContent=err;
     configErr.classList.add('show');
@@ -685,6 +719,7 @@ function applyConfigAndGenerate(newSeed){
   }
   configErr.textContent='';
   configErr.classList.remove('show');
+  state.cols=cols;
   state.total=total;
   state.big=big;
   state.bigCount=bigCount;
@@ -698,7 +733,7 @@ function applyConfigAndGenerate(newSeed){
 const fx=document.getElementById('fx'),fctx=fx.getContext('2d');
 let parts=[],raf=0;
 function burstAt(colIdx){
-  const b=fx.parentNode.getBoundingClientRect(),sr=svg.getBoundingClientRect(),k=sr.width/980;
+  const b=fx.parentNode.getBoundingClientRect(),sr=svg.getBoundingClientRect(),k=sr.width/svgWidth();
   const ox=Math.max(24,Math.min(b.width-24,sr.left+x(colIdx)*k-b.left));
   const oy=Math.max(24,Math.min(b.height-24,sr.top+486*k-b.top));
   const dpr=window.devicePixelRatio||1;
@@ -730,12 +765,11 @@ function tick(){
 
 /* 名字輸入欄 */
 const grid=document.getElementById('nameGrid');
-grid.innerHTML=defaultNames.map((n,i)=>'<input type="text" id="name'+i+'" maxlength="3" value="'+n+'" aria-label="第 '+(i+1)+' 位的名字" autocomplete="off">').join('');
 grid.addEventListener('input',e=>{
   const t=e.target;
   if(!t.id||t.id.indexOf('name')!==0)return;
   const i=+t.id.slice(4);
-  state.names[i]=t.value.trim()||defaultNames[i];
+  state.names[i]=t.value.trim()||defaultLabel(i);
   renderTop();renderChips();renderStatus();
 });
 
@@ -751,7 +785,7 @@ svg.addEventListener('keydown',e=>{
   }
 });
 document.getElementById('btnConfig').addEventListener('click',()=>applyConfigAndGenerate(Math.floor(Math.random()*90000)+1000));
-[inTotal,inBig,inBigCount,inMin,inTurns].forEach(el=>el.addEventListener('keydown',e=>{if(e.key==='Enter')applyConfigAndGenerate();}));
+[inCols,inTotal,inBig,inBigCount,inMin,inTurns].forEach(el=>el.addEventListener('keydown',e=>{if(e.key==='Enter')applyConfigAndGenerate();}));
 document.getElementById('btnAll').addEventListener('click',revealAll);
 document.getElementById('btnClear').addEventListener('click',clearAll);
 document.getElementById('btnNew').addEventListener('click',()=>applyConfigAndGenerate(Math.floor(Math.random()*90000)+1000));
@@ -775,5 +809,3 @@ newLadder(state.seed);
 </script>
 
 </body></html>
-
-
