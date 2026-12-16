@@ -738,8 +738,8 @@ function drawPath(s,delay,withPopup){
 
   cancelAnim(s);
 
-  const speed=310;
-  const durationMs=Math.max(1150,Math.min(2600,(totalLen/speed)*1000));
+  const speed=155;
+  const durationMs=Math.max(2300,Math.min(5200,(totalLen/speed)*1000));
   const startTime=performance.now()+(delay||0)*1000;
 
   function pointAt(dist){
