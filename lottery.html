@@ -450,12 +450,13 @@ const state={
   maxTurn:10,
   g:null,tr:[],inv:[],prizes:[],bigIndices:new Set(),
   done:new Set(),revealed:new Set(),cur:null,
-  hidePrizes:true,hideRungs:false,
+  hidePrizes:false,hideRungs:true,
   names:Array.from({length:MAX_COLS},(_,i)=>defaultLabel(i)),
   pickerOrder:[],
   pickerOpened:new Set()
 };
 document.getElementById('hidePrizes').checked=state.hidePrizes;
+document.getElementById('hideRungs').checked=state.hideRungs;
 
 const anims={};
 let topG,bottomG,pathsG,runnersG;
