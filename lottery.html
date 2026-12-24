@@ -1,3 +1,9 @@
+
+
+lottery_2-v2
+
+匯出
+
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>家庭摸彩</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -229,12 +235,20 @@ input[type="text"],input[type="number"]{font:inherit;color:var(--ink);background
       <input type="number" id="inTotal" min="100" step="100" value="10000" inputmode="numeric">
     </div>
     <div class="field">
-      <label for="inBig">最大獎</label>
+      <label for="inBig">頭獎</label>
       <input type="number" id="inBig" min="100" step="100" value="1000" inputmode="numeric">
     </div>
     <div class="field">
-      <label for="inBigCount">最大獎數量</label>
+      <label for="inBigCount">頭獎數量</label>
       <input type="number" id="inBigCount" min="1" max="40" step="1" value="2" inputmode="numeric">
+    </div>
+    <div class="field">
+      <label for="inP2">第2獎</label>
+      <input type="number" id="inP2" min="1" step="100" value="800" inputmode="numeric">
+    </div>
+    <div class="field">
+      <label for="inP3">第3獎</label>
+      <input type="number" id="inP3" min="1" step="100" value="600" inputmode="numeric">
     </div>
     <div class="field">
       <label for="inMin">最小獎</label>
@@ -304,45 +318,62 @@ function defaultLabel(idx){
   return String(idx+1);
 }
 
-function validateConfig(cols,total,big,bigCount,minP,maxTurn){
-  if(!Number.isFinite(cols)||!Number.isFinite(total)||!Number.isFinite(big)||!Number.isFinite(bigCount)||!Number.isFinite(minP)||!Number.isFinite(maxTurn)){
-    return '請完整輸入路徑數量、總獎金、最大獎、最大獎數量、最小獎與最多轉彎次數。';
+function validateConfig(cols,total,big,bigCount,p2,p3,minP,maxTurn){
+  if(!Number.isFinite(cols)||!Number.isFinite(total)||!Number.isFinite(big)||!Number.isFinite(bigCount)||!Number.isFinite(p2)||!Number.isFinite(p3)||!Number.isFinite(minP)||!Number.isFinite(maxTurn)){
+    return '請完整輸入路徑數量、總獎金、頭獎、頭獎數量、第2獎、第3獎、最小獎與最多轉彎次數。';
   }
   if(!Number.isInteger(cols)||cols<MIN_COLS||cols>MAX_COLS){
     return '路徑數量請輸入 '+MIN_COLS+' 到 '+MAX_COLS+' 之間的整數。';
   }
-  if(total<=0||big<=0||minP<=0){
-    return '總獎金、最大獎與最小獎必須大於 0，請重新輸入。';
+  if(total<=0||big<=0||p2<=0||p3<=0||minP<=0){
+    return '總獎金、頭獎、第2獎、第3獎與最小獎必須大於 0，請重新輸入。';
   }
   if(!Number.isInteger(bigCount)||bigCount<1||bigCount>cols){
-    return '最大獎數量請輸入 1 到 '+cols+'（目前路徑數量）之間的整數。';
+    return '頭獎數量請輸入 1 到 '+cols+'（目前路徑數量）之間的整數。';
   }
   if(maxTurn<0||maxTurn>ROWS){
     return '最多轉彎次數請輸入 0 到 '+ROWS+' 之間的整數。';
   }
   if(big<minP){
-    return '最大獎不可小於最小獎，請重新輸入總獎金、最大獎、最小獎。';
+    return '頭獎不可小於最小獎，請重新輸入總獎金、頭獎、最小獎。';
   }
-  const otherCount=cols-bigCount;
-  const rem=total-big*bigCount;
+  if(p2>big||p2<minP){
+    return '第2獎金額須介於最小獎（'+minP.toLocaleString('en-US')+'）與頭獎（'+big.toLocaleString('en-US')+'）之間。';
+  }
+  if(p3>big||p3<minP){
+    return '第3獎金額須介於最小獎（'+minP.toLocaleString('en-US')+'）與頭獎（'+big.toLocaleString('en-US')+'）之間。';
+  }
+  if(p3>p2){
+    return '第3獎不可大於第2獎，請重新輸入。';
+  }
+  const fixedExtras=(cols>=bigCount+1?1:0)+(cols>=bigCount+2?1:0);
+  const fixedSum=big*bigCount+(cols>=bigCount+1?p2:0)+(cols>=bigCount+2?p3:0);
+  const otherCount=cols-bigCount-fixedExtras;
+  const rem=total-fixedSum;
   if(rem<otherCount*minP){
-    return '總獎金扣除 '+bigCount+' 個最大獎後（剩餘 '+rem.toLocaleString('en-US')+'），不足以讓其餘 '+otherCount+' 條路徑都至少填入最小獎（需 '+ (otherCount*minP).toLocaleString('en-US') +'），請重新輸入路徑數量、總獎金、最大獎、最小獎！';
+    return '總獎金扣除頭獎'+(fixedExtras>=1?'、第2獎':'')+(fixedExtras>=2?'、第3獎':'')+'後（剩餘 '+rem.toLocaleString('en-US')+'），不足以讓其餘 '+otherCount+' 條路徑都至少填入最小獎（需 '+(otherCount*minP).toLocaleString('en-US')+'），請重新輸入！';
   }
   if(rem>otherCount*big){
-    return '總獎金扣除 '+bigCount+' 個最大獎後（剩餘 '+rem.toLocaleString('en-US')+'），超過其餘 '+otherCount+' 條路徑皆為最大獎的上限（'+ (otherCount*big).toLocaleString('en-US') +'），請重新輸入路徑數量、總獎金、最大獎、最小獎！';
+    return '總獎金扣除頭獎'+(fixedExtras>=1?'、第2獎':'')+(fixedExtras>=2?'、第3獎':'')+'後（剩餘 '+rem.toLocaleString('en-US')+'），超過其餘 '+otherCount+' 條路徑皆為頭獎的上限（'+(otherCount*big).toLocaleString('en-US')+'），請重新輸入！';
   }
   return '';
 }
 
-function generatePrizes(seed,cols,total,big,bigCount,minP){
+function generatePrizes(seed,cols,total,big,bigCount,p2,p3,minP){
   const rnd=mulberry32((seed^0x9E3779B9)>>>0);
   const indices=Array.from({length:cols},(_,i)=>i);
   shuffle(indices,rnd);
   const bigIndices=new Set(indices.slice(0,bigCount));
+  const hasP2=cols>=bigCount+1;
+  const hasP3=cols>=bigCount+2;
+  const p2Idx=hasP2?indices[bigCount]:-1;
+  const p3Idx=hasP3?indices[bigCount+1]:-1;
 
-  const otherCount=cols-bigCount;
-  const rem=total-big*bigCount;
-  const step=(total%100===0&&big%100===0&&minP%100===0)?100:1;
+  const fixedExtras=(hasP2?1:0)+(hasP3?1:0);
+  const fixedSum=big*bigCount+(hasP2?p2:0)+(hasP3?p3:0);
+  const otherCount=cols-bigCount-fixedExtras;
+  const rem=total-fixedSum;
+  const step=(total%100===0&&big%100===0&&p2%100===0&&p3%100===0&&minP%100===0)?100:1;
   const minUnits=Math.round(minP/step);
   const maxUnits=Math.round(big/step);
   const remUnits=Math.round(rem/step);
@@ -374,6 +405,8 @@ function generatePrizes(seed,cols,total,big,bigCount,minP){
   let uPtr=0;
   for(let i=0;i<cols;i++){
     if(bigIndices.has(i))prizes.push(big);
+    else if(i===p2Idx)prizes.push(p2);
+    else if(i===p3Idx)prizes.push(p3);
     else prizes.push(units[uPtr++]*step);
   }
   return{bigIndices:bigIndices,prizes:prizes};
@@ -434,6 +467,8 @@ const inCols=document.getElementById('inCols');
 const inTotal=document.getElementById('inTotal');
 const inBig=document.getElementById('inBig');
 const inBigCount=document.getElementById('inBigCount');
+const inP2=document.getElementById('inP2');
+const inP3=document.getElementById('inP3');
 const inMin=document.getElementById('inMin');
 const inTurns=document.getElementById('inTurns');
 const configErr=document.getElementById('configErr');
@@ -446,6 +481,8 @@ const state={
   total:10000,
   big:1000,
   bigCount:2,
+  p2:800,
+  p3:600,
   minP:200,
   maxTurn:10,
   g:null,tr:[],inv:[],prizes:[],bigIndices:new Set(),
@@ -603,7 +640,9 @@ function renderFacts(){
   document.getElementById('facts').innerHTML=
     '<span>路徑 <b>'+state.cols+'</b> 條</span>'+
     '<span>總獎金 <b>'+fmtMoney(state.total)+'</b></span>'+
-    '<span>最大獎 <b>'+fmtMoney(state.big)+'</b> × <b>'+state.bigCount+'</b></span>'+
+    '<span>頭獎 <b>'+fmtMoney(state.big)+'</b> × <b>'+state.bigCount+'</b></span>'+
+    '<span>第2獎 <b>'+fmtMoney(state.p2)+'</b></span>'+
+    '<span>第3獎 <b>'+fmtMoney(state.p3)+'</b></span>'+
     '<span>最小獎 <b>'+fmtMoney(state.minP)+'</b></span>'+
     '<span>橫線 <b>'+rungs+'</b> 條</span>'+
     '<span>最多轉彎 <b>'+Math.max.apply(null,turns)+'</b> 次</span>'+
@@ -822,7 +861,7 @@ function newLadder(seed){
   clearTimeout(flyT1);clearTimeout(flyT2);
   state.seed=seed;
   state.g=generate(seed,state.cols,state.maxTurn);
-  const prizeData=generatePrizes(seed,state.cols,state.total,state.big,state.bigCount,state.minP);
+  const prizeData=generatePrizes(seed,state.cols,state.total,state.big,state.bigCount,state.p2,state.p3,state.minP);
   state.prizes=prizeData.prizes;
   state.bigIndices=prizeData.bigIndices;
   state.tr=[];state.inv=[];
@@ -843,9 +882,11 @@ function applyConfigAndGenerate(newSeed){
   const total=parseInt(inTotal.value,10);
   const big=parseInt(inBig.value,10);
   const bigCount=parseInt(inBigCount.value,10);
+  const p2=parseInt(inP2.value,10);
+  const p3=parseInt(inP3.value,10);
   const minP=parseInt(inMin.value,10);
   const maxTurn=parseInt(inTurns.value,10);
-  const err=validateConfig(cols,total,big,bigCount,minP,maxTurn);
+  const err=validateConfig(cols,total,big,bigCount,p2,p3,minP,maxTurn);
   if(err){
     configErr.textContent=err;
     configErr.classList.add('show');
@@ -857,13 +898,15 @@ function applyConfigAndGenerate(newSeed){
   state.total=total;
   state.big=big;
   state.bigCount=bigCount;
+  state.p2=p2;
+  state.p3=p3;
   state.minP=minP;
   state.maxTurn=maxTurn;
   newLadder(typeof newSeed==='number'?newSeed:state.seed);
   return true;
 }
 
-/* 最大獎彩帶 */
+/* 頭獎彩帶 */
 const fx=document.getElementById('fx'),fctx=fx.getContext('2d');
 let parts=[],raf=0;
 function burstAt(colIdx){
@@ -945,7 +988,7 @@ document.addEventListener('keydown',e=>{
 });
 
 document.getElementById('btnConfig').addEventListener('click',()=>applyConfigAndGenerate(Math.floor(Math.random()*90000)+1000));
-[inCols,inTotal,inBig,inBigCount,inMin,inTurns].forEach(el=>el.addEventListener('keydown',e=>{if(e.key==='Enter')applyConfigAndGenerate();}));
+[inCols,inTotal,inBig,inBigCount,inP2,inP3,inMin,inTurns].forEach(el=>el.addEventListener('keydown',e=>{if(e.key==='Enter')applyConfigAndGenerate();}));
 document.getElementById('btnAll').addEventListener('click',revealAll);
 document.getElementById('btnClear').addEventListener('click',clearAll);
 document.getElementById('btnNew').addEventListener('click',()=>applyConfigAndGenerate(Math.floor(Math.random()*90000)+1000));
