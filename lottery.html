@@ -1,9 +1,4 @@
 
-
-lottery_2-v2
-
-匯出
-
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>家庭摸彩</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -252,7 +247,7 @@ input[type="text"],input[type="number"]{font:inherit;color:var(--ink);background
     </div>
     <div class="field">
       <label for="inMin">最小獎</label>
-      <input type="number" id="inMin" min="1" step="100" value="200" inputmode="numeric">
+      <input type="number" id="inMin" min="1" step="100" value="0" inputmode="numeric">
     </div>
     <div class="field">
       <label for="inTurns">最多轉彎次數</label>
@@ -483,7 +478,7 @@ const state={
   bigCount:2,
   p2:800,
   p3:600,
-  minP:200,
+  minP:0,
   maxTurn:10,
   g:null,tr:[],inv:[],prizes:[],bigIndices:new Set(),
   done:new Set(),revealed:new Set(),cur:null,
