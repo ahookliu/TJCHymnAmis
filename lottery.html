@@ -1,4 +1,3 @@
-
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>家庭摸彩</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -247,7 +246,7 @@ input[type="text"],input[type="number"]{font:inherit;color:var(--ink);background
     </div>
     <div class="field">
       <label for="inMin">最小獎</label>
-      <input type="number" id="inMin" min="1" step="100" value="0" inputmode="numeric">
+      <input type="number" id="inMin" min="0" step="100" value="0" inputmode="numeric">
     </div>
     <div class="field">
       <label for="inTurns">最多轉彎次數</label>
@@ -320,8 +319,8 @@ function validateConfig(cols,total,big,bigCount,p2,p3,minP,maxTurn){
   if(!Number.isInteger(cols)||cols<MIN_COLS||cols>MAX_COLS){
     return '路徑數量請輸入 '+MIN_COLS+' 到 '+MAX_COLS+' 之間的整數。';
   }
-  if(total<=0||big<=0||p2<=0||p3<=0||minP<=0){
-    return '總獎金、頭獎、第2獎、第3獎與最小獎必須大於 0，請重新輸入。';
+  if(total<=0||big<=0||p2<=0||p3<=0||minP<0){
+    return '總獎金、頭獎、第2獎與第3獎必須大於 0，最小獎不可小於 0，請重新輸入。';
   }
   if(!Number.isInteger(bigCount)||bigCount<1||bigCount>cols){
     return '頭獎數量請輸入 1 到 '+cols+'（目前路徑數量）之間的整數。';
