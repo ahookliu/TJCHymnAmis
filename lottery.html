@@ -238,11 +238,11 @@ input[type="text"],input[type="number"]{font:inherit;color:var(--ink);background
     </div>
     <div class="field">
       <label for="inP2">第2獎</label>
-      <input type="number" id="inP2" min="1" step="100" value="800" inputmode="numeric">
+      <input type="number" id="inP2" min="0" step="100" value="800" inputmode="numeric">
     </div>
     <div class="field">
       <label for="inP3">第3獎</label>
-      <input type="number" id="inP3" min="1" step="100" value="600" inputmode="numeric">
+      <input type="number" id="inP3" min="0" step="100" value="600" inputmode="numeric">
     </div>
     <div class="field">
       <label for="inMin">最小獎</label>
@@ -319,8 +319,8 @@ function validateConfig(cols,total,big,bigCount,p2,p3,minP,maxTurn){
   if(!Number.isInteger(cols)||cols<MIN_COLS||cols>MAX_COLS){
     return '路徑數量請輸入 '+MIN_COLS+' 到 '+MAX_COLS+' 之間的整數。';
   }
-  if(total<=0||big<=0||p2<=0||p3<=0||minP<0){
-    return '總獎金、頭獎、第2獎與第3獎必須大於 0，最小獎不可小於 0，請重新輸入。';
+  if(total<=0||big<=0||p2<0||p3<0||minP<0){
+    return '總獎金與頭獎必須大於 0，第2獎、第3獎與最小獎不可小於 0，請重新輸入。';
   }
   if(!Number.isInteger(bigCount)||bigCount<1||bigCount>cols){
     return '頭獎數量請輸入 1 到 '+cols+'（目前路徑數量）之間的整數。';
@@ -331,24 +331,26 @@ function validateConfig(cols,total,big,bigCount,p2,p3,minP,maxTurn){
   if(big<minP){
     return '頭獎不可小於最小獎，請重新輸入總獎金、頭獎、最小獎。';
   }
-  if(p2>big||p2<minP){
-    return '第2獎金額須介於最小獎（'+minP.toLocaleString('en-US')+'）與頭獎（'+big.toLocaleString('en-US')+'）之間。';
+  if(p2>0&&(p2>big||p2<minP)){
+    return '第2獎金額須介於最小獎（'+minP.toLocaleString('en-US')+'）與頭獎（'+big.toLocaleString('en-US')+'）之間，或設為 0。';
   }
-  if(p3>big||p3<minP){
-    return '第3獎金額須介於最小獎（'+minP.toLocaleString('en-US')+'）與頭獎（'+big.toLocaleString('en-US')+'）之間。';
+  if(p3>0&&(p3>big||p3<minP)){
+    return '第3獎金額須介於最小獎（'+minP.toLocaleString('en-US')+'）與頭獎（'+big.toLocaleString('en-US')+'）之間，或設為 0。';
   }
-  if(p3>p2){
+  if(p2>0&&p3>0&&p3>p2){
     return '第3獎不可大於第2獎，請重新輸入。';
   }
-  const fixedExtras=(cols>=bigCount+1?1:0)+(cols>=bigCount+2?1:0);
-  const fixedSum=big*bigCount+(cols>=bigCount+1?p2:0)+(cols>=bigCount+2?p3:0);
+  const hasP2Cfg=p2>0&&cols>=bigCount+1;
+  const hasP3Cfg=p3>0&&cols>=(bigCount+(hasP2Cfg?2:1));
+  const fixedExtras=(hasP2Cfg?1:0)+(hasP3Cfg?1:0);
+  const fixedSum=big*bigCount+(hasP2Cfg?p2:0)+(hasP3Cfg?p3:0);
   const otherCount=cols-bigCount-fixedExtras;
   const rem=total-fixedSum;
   if(rem<otherCount*minP){
-    return '總獎金扣除頭獎'+(fixedExtras>=1?'、第2獎':'')+(fixedExtras>=2?'、第3獎':'')+'後（剩餘 '+rem.toLocaleString('en-US')+'），不足以讓其餘 '+otherCount+' 條路徑都至少填入最小獎（需 '+(otherCount*minP).toLocaleString('en-US')+'），請重新輸入！';
+    return '總獎金扣除頭獎'+(hasP2Cfg?'、第2獎':'')+(hasP3Cfg?'、第3獎':'')+'後（剩餘 '+rem.toLocaleString('en-US')+'），不足以讓其餘 '+otherCount+' 條路徑都至少填入最小獎（需 '+(otherCount*minP).toLocaleString('en-US')+'），請重新輸入！';
   }
   if(rem>otherCount*big){
-    return '總獎金扣除頭獎'+(fixedExtras>=1?'、第2獎':'')+(fixedExtras>=2?'、第3獎':'')+'後（剩餘 '+rem.toLocaleString('en-US')+'），超過其餘 '+otherCount+' 條路徑皆為頭獎的上限（'+(otherCount*big).toLocaleString('en-US')+'），請重新輸入！';
+    return '總獎金扣除頭獎'+(hasP2Cfg?'、第2獎':'')+(hasP3Cfg?'、第3獎':'')+'後（剩餘 '+rem.toLocaleString('en-US')+'），超過其餘 '+otherCount+' 條路徑皆為頭獎的上限（'+(otherCount*big).toLocaleString('en-US')+'），請重新輸入！';
   }
   return '';
 }
@@ -358,10 +360,11 @@ function generatePrizes(seed,cols,total,big,bigCount,p2,p3,minP){
   const indices=Array.from({length:cols},(_,i)=>i);
   shuffle(indices,rnd);
   const bigIndices=new Set(indices.slice(0,bigCount));
-  const hasP2=cols>=bigCount+1;
-  const hasP3=cols>=bigCount+2;
+  const hasP2=p2>0&&cols>=bigCount+1;
+  const ptrAfterP2=bigCount+(hasP2?1:0);
+  const hasP3=p3>0&&cols>=ptrAfterP2+1;
   const p2Idx=hasP2?indices[bigCount]:-1;
-  const p3Idx=hasP3?indices[bigCount+1]:-1;
+  const p3Idx=hasP3?indices[ptrAfterP2]:-1;
 
   const fixedExtras=(hasP2?1:0)+(hasP3?1:0);
   const fixedSum=big*bigCount+(hasP2?p2:0)+(hasP3?p3:0);
@@ -635,8 +638,8 @@ function renderFacts(){
     '<span>路徑 <b>'+state.cols+'</b> 條</span>'+
     '<span>總獎金 <b>'+fmtMoney(state.total)+'</b></span>'+
     '<span>頭獎 <b>'+fmtMoney(state.big)+'</b> × <b>'+state.bigCount+'</b></span>'+
-    '<span>第2獎 <b>'+fmtMoney(state.p2)+'</b></span>'+
-    '<span>第3獎 <b>'+fmtMoney(state.p3)+'</b></span>'+
+    '<span>第2獎 <b>'+(state.p2>0?fmtMoney(state.p2):'無')+'</b></span>'+
+    '<span>第3獎 <b>'+(state.p3>0?fmtMoney(state.p3):'無')+'</b></span>'+
     '<span>最小獎 <b>'+fmtMoney(state.minP)+'</b></span>'+
     '<span>橫線 <b>'+rungs+'</b> 條</span>'+
     '<span>最多轉彎 <b>'+Math.max.apply(null,turns)+'</b> 次</span>'+
